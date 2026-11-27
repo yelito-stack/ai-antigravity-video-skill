@@ -17,28 +17,9 @@ from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
 
-HOME = Path(os.environ.get('FACELESS_HOME', Path.home() / '.faceless-shorts'))
-KDIR = HOME / 'kokoro'
-FILES = {
-    'kokoro-v1.0.onnx': 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx',
-    'voices-v1.0.bin': 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin',
-}
-GOOD = {
-    'am_michael': 'US male, steady explainer (default)', 'am_puck': 'US male, lively, playful', 'am_fenrir': 'US male, deeper',
-    'am_onyx': 'US male, low', 'af_heart': 'US female, warm (best overall)', 'af_bella': 'US female, bright',
-    'af_nicole': 'US female, soft and close', 'bm_george': 'UK male, documentary', 'bm_fable': 'UK male, storyteller',
-    'bf_emma': 'UK female, calm',
-}
+DEFAULT_MODEL = 'tts_models/multilingual/multi-dataset/xtts_v2'
+DEFAULT_SPEAKER_WAV = '/home/antigravity/upload/voz_referencia.wav'
 SR = 24000
-
-
-def ensure_models():
-    KDIR.mkdir(parents=True, exist_ok=True)
-    for name, url in FILES.items():
-        p = KDIR / name
-        if p.exists() and p.stat().st_size > 1_000_000: continue
-        print(f'downloading {name} (once)...', flush=True)
-        tmp = p.with_suffix('.part'); urllib.request.urlretrieve(url, tmp); tmp.rename(p)
 
 
 def trim(x, thr=0.008):
@@ -62,52 +43,69 @@ def silences(x, thr=0.012, min_len=0.06):
 
 
 def main():
+    os.environ.setdefault('COQUI_TOS_AGREED', '1')
     ap = argparse.ArgumentParser()
     ap.add_argument('project', nargs='?'); ap.add_argument('--list', action='store_true'); ap.add_argument('--download', action='store_true')
-    ap.add_argument('--voice'); ap.add_argument('--speed', type=float)
+    ap.add_argument('--voice'); ap.add_argument('--speaker-wav'); ap.add_argument('--language'); ap.add_argument('--speed', type=float)
     a = ap.parse_args()
     if a.list:
-        for k, v in GOOD.items(): print(f'{k:12s} {v}')
+        print(f'xtts_v2      Coqui XTTS-v2 voice cloning ({DEFAULT_MODEL}), default speaker_wav={DEFAULT_SPEAKER_WAV}')
         return
-    ensure_models()
+    import torch, torchaudio, soundfile as sf
+    _orig_ta_load = torchaudio.load
+    def _safe_ta_load(path, *args, **kwargs):
+        try:
+            return _orig_ta_load(path, *args, **kwargs)
+        except Exception:
+            data, sr_in = sf.read(str(path), dtype='float32', always_2d=True)
+            return torch.from_numpy(data.T), sr_in
+    torchaudio.load = _safe_ta_load
+    from TTS.api import TTS
+    device = 'cuda' if torch.cuda.is_available() else 'cpu'
+    tts = TTS(DEFAULT_MODEL).to(device)
     if a.download: return
     if not a.project: ap.error('project folder missing')
-    from kokoro_onnx import Kokoro
     P = Path(a.project); S = json.loads((P / 'script.json').read_text())
-    voice = a.voice or S.get('voice', 'am_michael'); speed = a.speed or S.get('speed', 1.0)
-    k = Kokoro(str(KDIR / 'kokoro-v1.0.onnx'), str(KDIR / 'voices-v1.0.bin'))
-    lang = 'en-gb' if voice.startswith('b') else 'en-us'
-    say = lambda text: trim(np.asarray(k.create(text, voice=voice, speed=speed, lang=lang)[0], dtype=np.float64))
+    speaker_wav = a.speaker_wav or S.get('speaker_wav') or os.environ.get('SPEAKER_WAV') or DEFAULT_SPEAKER_WAV
+    if not Path(speaker_wav).exists():
+        ap.error(f'speaker_wav not found: {speaker_wav}')
+    language = a.language or S.get('language', 'es')
+    speed = a.speed or S.get('speed', 1.0)
+    voice = a.voice or S.get('voice', Path(speaker_wav).stem)
+    sr = getattr(getattr(tts, 'synthesizer', None), 'output_sample_rate', SR) or SR
+    def say(text):
+        wav = tts.tts(text=text, speaker_wav=speaker_wav, language=language, speed=speed)
+        return trim(np.asarray(wav, dtype=np.float64))
     # group the lines into whole sentences (a line ending in . ? ! closes one; "break": true forces a close)
     groups, cur = [], []
     for i, ln in enumerate(S['lines']):
         cur.append(i)
         if re.search(r'[.?!]["\')]*$', ln['text'].strip()) or ln.get('break') or i == len(S['lines']) - 1: groups.append(cur); cur = []
-    out = [np.zeros(int(S.get('lead', 0.4) * SR))]; t = len(out[0]) / SR; lines = [None] * len(S['lines'])
+    out = [np.zeros(int(S.get('lead', 0.4) * sr))]; t = len(out[0]) / sr; lines = [None] * len(S['lines'])
     for g in groups:
         x = say(' '.join(S['lines'][i]['text'] for i in g))
         cuts = [0.0]
         if len(g) > 1:                                    # find each cut inside the sentence
             lens = np.array([len(say(S['lines'][i]['text'])) for i in g], dtype=float)
             pauses = silences(x)
-            for c in np.cumsum(lens)[:-1] / lens.sum() * len(x) / SR:
+            for c in np.cumsum(lens)[:-1] / lens.sum() * len(x) / sr:
                 near = [p for p in pauses if abs((p[0] + p[1]) / 2 - c) < 0.4]
                 if near: p = min(near, key=lambda p: abs((p[0] + p[1]) / 2 - c)); cuts.append((p[0], p[1]))
                 else: cuts.append((c, c))
-        n = len(x) / SR
+        n = len(x) / sr
         for j, i in enumerate(g):
-            a = 0.0 if j == 0 else cuts[j][1]; b = n if j == len(g) - 1 else cuts[j + 1][0]
-            lines[i] = {'i': i, 'text': S['lines'][i]['text'], 'start': round(t + a, 3), 'end': round(t + b, 3)}
+            a_t = 0.0 if j == 0 else cuts[j][1]; b_t = n if j == len(g) - 1 else cuts[j + 1][0]
+            lines[i] = {'i': i, 'text': S['lines'][i]['text'], 'start': round(t + a_t, 3), 'end': round(t + b_t, 3)}
             print(f'{i:2d} {lines[i]["start"]:6.2f}-{lines[i]["end"]:6.2f}  {S["lines"][i]["text"]}', flush=True)
-        gap = np.zeros(int(float(S['lines'][g[-1]].get('gap', S.get('gap', 0.3))) * SR))
-        out += [x, gap]; t += (len(x) + len(gap)) / SR
-    outro = np.zeros(int(float(S.get('outro', 0.9)) * SR)); out.append(outro)
+        gap = np.zeros(int(float(S['lines'][g[-1]].get('gap', S.get('gap', 0.3))) * sr))
+        out += [x, gap]; t += (len(x) + len(gap)) / sr
+    outro = np.zeros(int(float(S.get('outro', 0.9)) * sr)); out.append(outro)
     y = np.concatenate(out); y = y / (np.abs(y).max() + 1e-9) * 0.9
     (P / 'data').mkdir(exist_ok=True)
-    wavfile.write(P / 'data/narration.wav', SR, (y * 32767).astype(np.int16))
-    dur = len(y) / SR
-    (P / 'data/lines.json').write_text(json.dumps({'duration': round(dur, 3), 'voice': voice, 'speed': speed, 'lines': lines}, indent=1))
-    print(f'data/narration.wav ({dur:.2f} s, {voice} x{speed}) + data/lines.json. Next: words.py')
+    wavfile.write(P / 'data/narration.wav', sr, (y * 32767).astype(np.int16))
+    dur = len(y) / sr
+    (P / 'data/lines.json').write_text(json.dumps({'duration': round(dur, 3), 'voice': voice, 'language': language, 'speed': speed, 'lines': lines}, indent=1, ensure_ascii=False))
+    print(f'data/narration.wav ({dur:.2f} s, xtts_v2:{voice} [{language}] x{speed}) + data/lines.json. Next: words.py')
 
 
 if __name__ == '__main__':

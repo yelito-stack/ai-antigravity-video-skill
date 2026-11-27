@@ -1,0 +1,28 @@
+{
+  "title": "La Regla de los Tercios",
+  "language": "es",
+  "speaker_wav": "/home/antigravity/upload/voz_referencia.wav",
+  "speed": 1.15,
+  "lead": 0.2,
+  "outro": 0.35,
+  "gap": 0.12,
+  "music": "bed",
+  "lines": [
+    {
+      "text": "¿Quieres que tus fotos se vean mejor?",
+      "caps": "¿Quieres que tus *fotos | se vean *mejor?"
+    },
+    {
+      "text": "Divide tu pantalla en nueve cuadros, como un gato.",
+      "caps": "Divide en *nueve cuadros, | como un *gato."
+    },
+    {
+      "text": "No centres todo, pon tu sujeto en un cruce.",
+      "caps": "No *centres todo, | ponlo en un *cruce."
+    },
+    {
+      "text": "Así de fácil se ve pro.",
+      "caps": "Así de *fácil | se ve *pro."
+    }
+  ]
+}

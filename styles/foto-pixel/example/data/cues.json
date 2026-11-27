@@ -1,0 +1,64 @@
+{
+ "duration": 8.463,
+ "cues": [
+  {
+   "t": 0.12,
+   "type": "pop",
+   "gain": 0.5
+  },
+  {
+   "t": 0.7,
+   "type": "tock",
+   "gain": 0.65
+  },
+  {
+   "t": 1.604,
+   "type": "whoosh"
+  },
+  {
+   "t": 1.664,
+   "type": "pop"
+  },
+  {
+   "t": 2.404,
+   "type": "sparkle",
+   "dur": 0.55,
+   "gain": 0.5
+  },
+  {
+   "t": 4.341,
+   "type": "whoosh"
+  },
+  {
+   "t": 4.521,
+   "type": "boing",
+   "gain": 0.45
+  },
+  {
+   "t": 5.48,
+   "type": "whoosh",
+   "gain": 0.55
+  },
+  {
+   "t": 5.96,
+   "type": "sparkle",
+   "dur": 0.65,
+   "gain": 0.65
+  },
+  {
+   "t": 6.668,
+   "type": "whoosh"
+  },
+  {
+   "t": 6.818,
+   "type": "tock",
+   "gain": 0.7
+  },
+  {
+   "t": 6.888,
+   "type": "sparkle",
+   "dur": 0.85,
+   "gain": 0.7
+  }
+ ]
+}

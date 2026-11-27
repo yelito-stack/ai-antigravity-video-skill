@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Foto Pixel — 2D Pixel Art Shorts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <div id="stage">
+    <!-- Pure 2D SVG pixel-art canvas (180x320 logical pixels scaled 6x to 1080x1920) -->
+    <svg id="scene" viewBox="0 0 180 320" width="1080" height="1920" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"></svg>
+
+    <!-- Pure 2D SVG Camera Viewfinder HUD & rule-of-thirds overlay -->
+    <svg id="hud" viewBox="0 0 1080 1920" width="1080" height="1920" xmlns="http://www.w3.org/2000/svg"></svg>
+
+    <!-- Top pixel-art camera telemetry & step badge -->
+    <div id="top-bar">
+      <div class="hud-chip">⚡ AUTO</div>
+      <div id="step-badge" class="hidden"></div>
+      <div class="hud-chip">1/250s · f/2.8</div>
+    </div>
+
+    <!-- Flash overlay for shutter snap -->
+    <div id="flash"></div>
+
+    <!-- Dialogue box inspired by dark-plum retro pixel RPG boxes -->
+    <div id="dialogue-wrap">
+      <div id="dialogue-box">
+        <div id="dialogue-text"></div>
+      </div>
+    </div>
+
+    <!-- Subtle camera bottom mode strip -->
+    <div id="camera-strip">
+      <span>RETRATO</span>
+      <span class="active">● FOTO</span>
+      <span>VIDEO</span>
+    </div>
+
+    <!-- Fade curtain -->
+    <div id="fade"></div>
+  </div>
+  <button id="play" hidden>▶ PLAY</button>
+  <script>if (location.search.includes('capture')) document.body.className = 'capture';</script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

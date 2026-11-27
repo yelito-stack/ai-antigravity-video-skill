@@ -1,0 +1,201 @@
+/* Foto Pixel — Pure 2D Pixel Art & Camera Viewfinder CSS (1080x1920) */
+:root {
+  --bg-plum: rgba(24, 15, 29, 0.94);
+  --border-plum: #4d2f63;
+  --border-glow: #8b56b3;
+  --text-main: #f3ecf0;
+  --text-cyan: #6cebff;
+  --gold: #ffe072;
+  --coral: #ff7a6b;
+  --green: #69f0ae;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #0d0914;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Pixelify Sans', monospace;
+}
+
+#stage {
+  position: relative;
+  width: 1080px;
+  height: 1920px;
+  overflow: hidden;
+  background: #1a1230;
+  transform-origin: center center;
+}
+
+body:not(.capture) #stage {
+  transform: scale(calc(min(100vw / 1080, 100vh / 1920)));
+}
+
+#scene {
+  position: absolute;
+  inset: 0;
+  width: 1080px;
+  height: 1920px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  transform-origin: center center;
+}
+
+#hud {
+  position: absolute;
+  inset: 0;
+  width: 1080px;
+  height: 1920px;
+  pointer-events: none;
+}
+
+#top-bar {
+  position: absolute;
+  top: 72px;
+  left: 56px;
+  right: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.hud-chip {
+  font-family: 'VT323', monospace;
+  font-size: 40px;
+  letter-spacing: 2px;
+  color: rgba(255, 250, 240, 0.92);
+  background: rgba(22, 13, 30, 0.72);
+  border: 3px solid rgba(255, 255, 255, 0.22);
+  padding: 6px 18px;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.7);
+}
+
+#step-badge {
+  font-family: 'Pixelify Sans', monospace;
+  font-weight: 700;
+  font-size: 38px;
+  letter-spacing: 1px;
+  color: #1a1124;
+  background: var(--gold);
+  border: 4px solid #1a1124;
+  box-shadow: 0 6px 0 #1a1124, inset 0 -4px 0 rgba(190, 115, 20, 0.45);
+  padding: 10px 26px;
+  text-transform: uppercase;
+  transform-origin: center center;
+}
+
+#step-badge.hidden {
+  opacity: 0;
+  transform: scale(0.7);
+}
+
+#flash {
+  position: absolute;
+  inset: 0;
+  background: #fff9e6;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 15;
+}
+
+/* Dialogue box matching dark-plum retro reference (texto_1.png & texto_2.png) */
+#dialogue-wrap {
+  position: absolute;
+  left: 64px;
+  right: 64px;
+  bottom: 175px;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+#dialogue-box {
+  width: 100%;
+  min-height: 210px;
+  background: var(--bg-plum);
+  border: 5px solid var(--border-plum);
+  box-shadow:
+    0 0 0 4px #120a18,
+    0 18px 40px rgba(8, 4, 16, 0.72),
+    inset 0 0 0 3px rgba(139, 86, 179, 0.28);
+  padding: 34px 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+#dialogue-box.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#dialogue-text {
+  font-family: 'Pixelify Sans', monospace;
+  font-weight: 600;
+  font-size: 56px;
+  line-height: 1.28;
+  color: var(--text-main);
+  text-align: center;
+  letter-spacing: 0.5px;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.65);
+}
+
+#dialogue-text .hi {
+  color: var(--text-cyan);
+  font-weight: 700;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.75), 0 0 18px rgba(108, 235, 255, 0.35);
+}
+
+#camera-strip {
+  position: absolute;
+  bottom: 66px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 58px;
+  font-family: 'VT323', monospace;
+  font-size: 38px;
+  letter-spacing: 3px;
+  color: rgba(243, 236, 240, 0.52);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.8);
+  z-index: 18;
+}
+
+#camera-strip .active {
+  color: var(--gold);
+}
+
+#fade {
+  position: absolute;
+  inset: 0;
+  background: #0d0914;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+
+#play {
+  position: fixed;
+  z-index: 50;
+  font-family: 'Pixelify Sans', monospace;
+  font-weight: 700;
+  font-size: 30px;
+  padding: 18px 36px;
+  border: 4px solid #1a1124;
+  background: var(--gold);
+  color: #1a1124;
+  cursor: pointer;
+}
