@@ -24,6 +24,11 @@ function draw(t) {
   sh.draw(lt, d, t);
   renderDialogue(t);
 
+  // Subtle dark scrim (rgba(0,0,0,0.25)) over pixel-art background whenever guides or captions are visible
+  const hasDialogue = document.getElementById('dialogue-box').classList.contains('visible');
+  const hasGuides = document.getElementById('hud').innerHTML.length > 0;
+  document.getElementById('scrim').style.opacity = hasDialogue || hasGuides ? '1' : '0';
+
   // Fade in / out
   const fade = Math.min(clamp(t / 0.22), clamp((T.dur - t) / 0.3));
   document.getElementById('fade').style.opacity = String((1 - fade).toFixed(3));

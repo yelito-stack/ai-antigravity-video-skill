@@ -48,12 +48,22 @@ body:not(.capture) #stage {
   transform-origin: center center;
 }
 
+#scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+
 #hud {
   position: absolute;
   inset: 0;
   width: 1080px;
   height: 1920px;
   pointer-events: none;
+  z-index: 6;
 }
 
 #top-bar {
@@ -107,12 +117,12 @@ body:not(.capture) #stage {
   z-index: 15;
 }
 
-/* Dialogue box matching dark-plum retro reference (texto_1.png & texto_2.png) */
+/* Dialogue box in TikTok/Shorts safe zone (bottom edge >= 28% from bottom) */
 #dialogue-wrap {
   position: absolute;
   left: 64px;
   right: 64px;
-  bottom: 175px;
+  bottom: 28.5%;
   z-index: 20;
   display: flex;
   justify-content: center;
@@ -121,14 +131,14 @@ body:not(.capture) #stage {
 
 #dialogue-box {
   width: 100%;
-  min-height: 210px;
+  min-height: 200px;
   background: var(--bg-plum);
   border: 5px solid var(--border-plum);
   box-shadow:
     0 0 0 4px #120a18,
     0 18px 40px rgba(8, 4, 16, 0.72),
     inset 0 0 0 3px rgba(139, 86, 179, 0.28);
-  padding: 34px 44px;
+  padding: 32px 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -156,26 +166,6 @@ body:not(.capture) #stage {
   color: var(--text-cyan);
   font-weight: 700;
   text-shadow: 0 4px 0 rgba(0, 0, 0, 0.75), 0 0 18px rgba(108, 235, 255, 0.35);
-}
-
-#camera-strip {
-  position: absolute;
-  bottom: 66px;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  gap: 58px;
-  font-family: 'VT323', monospace;
-  font-size: 38px;
-  letter-spacing: 3px;
-  color: rgba(243, 236, 240, 0.52);
-  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.8);
-  z-index: 18;
-}
-
-#camera-strip .active {
-  color: var(--gold);
 }
 
 #fade {

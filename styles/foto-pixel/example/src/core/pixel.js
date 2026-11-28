@@ -214,14 +214,18 @@ export function renderHud({
   const vx = [360, 720];
   const hy = [640, 1280];
 
-  // 1. 3x3 Rule of Thirds lines
+  // 1. 3x3 Rule of Thirds lines (4px bright white core + 2px solid black border on each side)
   if (gridP > 0) {
-    const op = (0.78 * gridP).toFixed(2);
+    const op = Math.min(1, gridP).toFixed(2);
     for (const x of vx) {
-      h += `<line x1="${x}" y1="${gy0}" x2="${x}" y2="${Math.round(gy1 * gridP)}" stroke="#ffffff" stroke-width="4" opacity="${op}"/>`;
+      const yEnd = Math.round(gy1 * gridP);
+      h += `<line x1="${x}" y1="${gy0}" x2="${x}" y2="${yEnd}" stroke="#000000" stroke-width="8" opacity="${op}"/>`;
+      h += `<line x1="${x}" y1="${gy0}" x2="${x}" y2="${yEnd}" stroke="#ffffff" stroke-width="4" opacity="${op}"/>`;
     }
     for (const y of hy) {
-      h += `<line x1="${gx0}" y1="${y}" x2="${Math.round(gx1 * gridP)}" y2="${y}" stroke="#ffffff" stroke-width="4" opacity="${op}"/>`;
+      const xEnd = Math.round(gx1 * gridP);
+      h += `<line x1="${gx0}" y1="${y}" x2="${xEnd}" y2="${y}" stroke="#000000" stroke-width="8" opacity="${op}"/>`;
+      h += `<line x1="${gx0}" y1="${y}" x2="${xEnd}" y2="${y}" stroke="#ffffff" stroke-width="4" opacity="${op}"/>`;
     }
   }
 

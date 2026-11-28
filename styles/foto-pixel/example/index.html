@@ -13,6 +13,9 @@
     <!-- Pure 2D SVG pixel-art canvas (180x320 logical pixels scaled 6x to 1080x1920) -->
     <svg id="scene" viewBox="0 0 180 320" width="1080" height="1920" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"></svg>
 
+    <!-- Subtle dark scrim over landscape when guides/captions appear -->
+    <div id="scrim"></div>
+
     <!-- Pure 2D SVG Camera Viewfinder HUD & rule-of-thirds overlay -->
     <svg id="hud" viewBox="0 0 1080 1920" width="1080" height="1920" xmlns="http://www.w3.org/2000/svg"></svg>
 
@@ -26,18 +29,11 @@
     <!-- Flash overlay for shutter snap -->
     <div id="flash"></div>
 
-    <!-- Dialogue box inspired by dark-plum retro pixel RPG boxes -->
+    <!-- Dialogue box in social-media safe zone (bottom >= 28%) -->
     <div id="dialogue-wrap">
       <div id="dialogue-box">
         <div id="dialogue-text"></div>
       </div>
-    </div>
-
-    <!-- Subtle camera bottom mode strip -->
-    <div id="camera-strip">
-      <span>RETRATO</span>
-      <span class="active">● FOTO</span>
-      <span>VIDEO</span>
     </div>
 
     <!-- Fade curtain -->
