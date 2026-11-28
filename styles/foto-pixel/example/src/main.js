@@ -29,8 +29,8 @@ function draw(t) {
   const hasGuides = document.getElementById('hud').innerHTML.length > 0;
   document.getElementById('scrim').style.opacity = hasDialogue || hasGuides ? '1' : '0';
 
-  // Fade in / out
-  const fade = Math.min(clamp(t / 0.22), clamp((T.dur - t) / 0.3));
+  // No fade-in at t=0 so the frame-0 visual alert hits immediately; gentle fade-out at the end
+  const fade = clamp((T.dur - t) / 0.3);
   document.getElementById('fade').style.opacity = String((1 - fade).toFixed(3));
 }
 

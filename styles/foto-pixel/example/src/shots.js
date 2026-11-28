@@ -8,20 +8,29 @@ export function buildShots() {
   const cue = (t, type, o = {}) => CUES.push({ t: +t.toFixed(3), type, ...o });
   const cut = (i) => (i === 0 ? 0 : L(i) - 0.06);
 
-  // S01 · Hook: "¿Quieres que tus fotos se vean mejor?"
+  // S01 · Hook (frame 0 alert): "Deja de centrar todo en tus fotos."
   {
     const st = cut(0);
     add({
-      id: 'S01', at: st, zoom: 0.04, note: 'Sunset pixel mountain landscape with subtle camera viewfinder',
+      id: 'S01', at: st, zoom: 0.04, note: 'Frame 0 alert: centered mountain peak with red X and red focus brackets immediately visible',
       draw(lt, d, t) {
-        renderPixelScene({ panX: lerp(-4, 0, eio(lt / d)), sunX: 126, sunY: 94, t });
-        renderHud({ gridP: 0.35 * eo(seg(lt, 0.2, 0.7)), dotsP: 0, showFocus: eob(seg(lt, 0.3, 0.6)), focusX: 540, focusY: 720, focusColor: PAL.gold, t });
-        setStepBadge('REGLA DE LOS TERCIOS', eob(seg(lt, 0.1, 0.38)));
-        setFlash(lt > 0.7 && lt < 0.92 ? (1 - seg(lt, 0.7, 0.92)) * 0.45 : 0);
+        renderPixelScene({ panX: 0, sunX: 126, sunY: 94, t });
+        const pulse = 1 + Math.sin(t * 10) * 0.05;
+        renderHud({
+          gridP: 0.55 + 0.45 * eo(seg(lt, 0, 0.35)),
+          dotsP: 0,
+          showFocus: 1,
+          focusX: 540,
+          focusY: 700,
+          focusColor: PAL.red,
+          showCross: pulse,
+          t,
+        });
+        setStepBadge('¡NO LO CENTRES!', 1);
+        setFlash(0);
       }
     });
-    cue(0.12, 'pop', { gain: 0.5 });
-    cue(0.70, 'tock', { gain: 0.65 });
+    cue(0.02, 'boing', { gain: 0.55 });
   }
 
   // S02 · Step 1: "Divide tu pantalla en nueve cuadros, como un gato."
