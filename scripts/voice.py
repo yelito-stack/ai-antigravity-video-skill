@@ -12,7 +12,7 @@ spoken in ONE pass, so the intonation flows naturally; then every cut inside a s
 to the nearest pause, else placed by length). "gap" (on a sentence's last line) = the pause after that sentence.
 Write numbers the way they're SAID. Then run words.py for the word timings.
 """
-import argparse, json, os, re, sys, urllib.request
+import argparse, json, os, re, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
@@ -20,26 +20,28 @@ from scipy.io import wavfile
 DEFAULT_MODEL = 'tts_models/multilingual/multi-dataset/xtts_v2'
 DEFAULT_SPEAKER_WAV = '/home/antigravity/upload/voz_referencia.wav'
 SR = 24000
+SENTENCE_GAP_SEC = 0.15
 
 
-def trim(x, thr=0.008):
-    """cut leading/trailing silence so line start/end times are exact"""
+def trim(x, sr=SR, thr=0.008):
+    """cut leading/trailing silence so sentence start/end times are exact"""
     idx = np.where(np.abs(x) > thr)[0]
     if not len(idx): return x
-    a = max(0, idx[0] - int(0.01 * SR)); b = min(len(x), idx[-1] + int(0.03 * SR)); return x[a:b]
+    a = max(0, idx[0] - int(0.01 * sr)); b = min(len(x), idx[-1] + int(0.03 * sr)); return x[a:b]
 
 
-def silences(x, thr=0.012, min_len=0.06):
-    """pauses inside speech: [(start_s, end_s)] where the 10 ms RMS stays under thr for >= min_len"""
-    hop = int(0.01 * SR); n = len(x) // hop
-    rms = np.sqrt(np.mean(x[:n * hop].reshape(n, hop) ** 2, axis=1)); quiet = rms < thr * np.abs(x).max()
-    out, st = [], None
-    for f, q in enumerate(quiet):
-        if q and st is None: st = f
-        if (not q or f == n - 1) and st is not None:
-            if (f - st) * 0.01 >= min_len: out.append((st * 0.01, f * 0.01))
-            st = None
-    return out
+def split_sentences(text):
+    """Split text into individual sentences by ., ?, ! punctuation."""
+    parts = re.findall(r'[^.?!]+[.?!]+|[^.?!]+$', text.strip())
+    return [p.strip() for p in parts if p.strip()]
+
+
+def write_wav(path, x, sr):
+    x = np.asarray(x, dtype=np.float64)
+    peak = np.abs(x).max()
+    if peak > 1.0:
+        x = x / (peak + 1e-9) * 0.98
+    wavfile.write(str(path), sr, (np.clip(x, -1.0, 1.0) * 32767).astype(np.int16))
 
 
 def main():
@@ -70,42 +72,90 @@ def main():
     if not Path(speaker_wav).exists():
         ap.error(f'speaker_wav not found: {speaker_wav}')
     language = a.language or S.get('language', 'es')
-    speed = a.speed or S.get('speed', 1.0)
+    speed = a.speed if a.speed is not None else 1.0
     voice = a.voice or S.get('voice', Path(speaker_wav).stem)
     sr = getattr(getattr(tts, 'synthesizer', None), 'output_sample_rate', SR) or SR
-    def say(text):
-        wav = tts.tts(text=text, speaker_wav=speaker_wav, language=language, speed=speed)
-        return trim(np.asarray(wav, dtype=np.float64))
-    # group the lines into whole sentences (a line ending in . ? ! closes one; "break": true forces a close)
-    groups, cur = [], []
-    for i, ln in enumerate(S['lines']):
-        cur.append(i)
-        if re.search(r'[.?!]["\')]*$', ln['text'].strip()) or ln.get('break') or i == len(S['lines']) - 1: groups.append(cur); cur = []
-    out = [np.zeros(int(S.get('lead', 0.4) * sr))]; t = len(out[0]) / sr; lines = [None] * len(S['lines'])
-    for g in groups:
-        x = say(' '.join(S['lines'][i]['text'] for i in g))
-        cuts = [0.0]
-        if len(g) > 1:                                    # find each cut inside the sentence
-            lens = np.array([len(say(S['lines'][i]['text'])) for i in g], dtype=float)
-            pauses = silences(x)
-            for c in np.cumsum(lens)[:-1] / lens.sum() * len(x) / sr:
-                near = [p for p in pauses if abs((p[0] + p[1]) / 2 - c) < 0.4]
-                if near: p = min(near, key=lambda p: abs((p[0] + p[1]) / 2 - c)); cuts.append((p[0], p[1]))
-                else: cuts.append((c, c))
-        n = len(x) / sr
-        for j, i in enumerate(g):
-            a_t = 0.0 if j == 0 else cuts[j][1]; b_t = n if j == len(g) - 1 else cuts[j + 1][0]
-            lines[i] = {'i': i, 'text': S['lines'][i]['text'], 'start': round(t + a_t, 3), 'end': round(t + b_t, 3)}
-            print(f'{i:2d} {lines[i]["start"]:6.2f}-{lines[i]["end"]:6.2f}  {S["lines"][i]["text"]}', flush=True)
-        gap = np.zeros(int(float(S['lines'][g[-1]].get('gap', S.get('gap', 0.3))) * sr))
-        out += [x, gap]; t += (len(x) + len(gap)) / sr
-    outro = np.zeros(int(float(S.get('outro', 0.9)) * sr)); out.append(outro)
-    y = np.concatenate(out); y = y / (np.abs(y).max() + 1e-9) * 0.9
-    (P / 'data').mkdir(exist_ok=True)
-    wavfile.write(P / 'data/narration.wav', sr, (y * 32767).astype(np.int16))
-    dur = len(y) / sr
-    (P / 'data/lines.json').write_text(json.dumps({'duration': round(dur, 3), 'voice': voice, 'language': language, 'speed': speed, 'lines': lines}, indent=1, ensure_ascii=False))
-    print(f'data/narration.wav ({dur:.2f} s, xtts_v2:{voice} [{language}] x{speed}) + data/lines.json. Next: words.py')
+
+    def say(sentence):
+        wav = tts.tts(
+            text=sentence,
+            speaker_wav=speaker_wav,
+            language=language,
+            split_sentences=False,
+            temperature=0.65,
+            repetition_penalty=5.0,
+            top_k=50,
+            top_p=0.85,
+            speed=speed,
+        )
+        return trim(np.asarray(wav, dtype=np.float64), sr=sr)
+
+    lead_sec = float(S.get('lead', 0.2))
+    outro_sec = float(S.get('outro', 0.35))
+    lines = []
+
+    with tempfile.TemporaryDirectory(prefix='xtts-seg-') as tmpdir:
+        tmp = Path(tmpdir)
+        concat_files = []
+        seg_idx = 0
+
+        def add_silence(sec):
+            nonlocal seg_idx
+            if sec <= 0:
+                return 0.0
+            p = tmp / f'seg_{seg_idx:04d}.wav'
+            seg_idx += 1
+            n_samples = int(round(sec * sr))
+            write_wav(p, np.zeros(n_samples, dtype=np.float64), sr)
+            concat_files.append(p)
+            return n_samples / sr
+
+        t = add_silence(lead_sec)
+
+        for i, ln in enumerate(S['lines']):
+            sents = split_sentences(ln['text'])
+            line_start = t
+            for s_idx, sent in enumerate(sents):
+                x = say(sent)
+                p = tmp / f'seg_{seg_idx:04d}.wav'
+                seg_idx += 1
+                write_wav(p, x, sr)
+                concat_files.append(p)
+                t += len(x) / sr
+                if s_idx < len(sents) - 1:
+                    t += add_silence(SENTENCE_GAP_SEC)
+            line_end = t
+            lines.append({'i': i, 'text': ln['text'], 'start': round(line_start, 3), 'end': round(line_end, 3)})
+            print(f'{i:2d} {lines[i]["start"]:6.2f}-{lines[i]["end"]:6.2f}  {ln["text"]}', flush=True)
+            if i < len(S['lines']) - 1:
+                t += add_silence(SENTENCE_GAP_SEC)
+
+        t += add_silence(outro_sec)
+
+        list_file = tmp / 'concat.txt'
+        list_file.write_text('\n'.join(f"file '{f.as_posix()}'" for f in concat_files))
+
+        (P / 'data').mkdir(exist_ok=True)
+        out_wav = P / 'data/narration.wav'
+        subprocess.run([
+            'ffmpeg', '-v', 'error', '-y',
+            '-f', 'concat', '-safe', '0', '-i', str(list_file),
+            '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11',
+            '-ac', '1', '-ar', str(sr), '-c:a', 'pcm_s16le',
+            str(out_wav),
+        ], check=True)
+
+    dur = float(subprocess.run([
+        'ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(out_wav),
+    ], capture_output=True, text=True, check=True).stdout.strip())
+    (P / 'data/lines.json').write_text(json.dumps({
+        'duration': round(dur, 3),
+        'voice': voice,
+        'language': language,
+        'speed': speed,
+        'lines': lines,
+    }, indent=1, ensure_ascii=False))
+    print(f'data/narration.wav ({dur:.2f} s, xtts_v2:{voice} [{language}] x{speed}, loudnorm) + data/lines.json. Next: words.py')
 
 
 if __name__ == '__main__':
