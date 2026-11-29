@@ -5,12 +5,14 @@ import { ANIME_PAL, AnimeTopic } from './AnimeScene';
 interface AnimeHudProps {
   topic: AnimeTopic;
   progress: number;
+  finaleProgress?: number;
   gridProgress: number;
   dotsScale: number;
   focusX: number;
   focusY: number;
   focusColor: string;
   crossScale: number;
+  questionScale?: number;
   checkScale: number;
   titleText: string;
   badgeScale: number;
@@ -20,12 +22,14 @@ interface AnimeHudProps {
 export const AnimeHud: React.FC<AnimeHudProps> = ({
   topic,
   progress,
+  finaleProgress = 0,
   gridProgress,
   dotsScale,
   focusX,
   focusY,
   focusColor,
   crossScale,
+  questionScale = 0,
   checkScale,
   titleText,
   badgeScale,
@@ -48,7 +52,10 @@ export const AnimeHud: React.FC<AnimeHudProps> = ({
   ];
 
   const showGrid =
-    topic === 'regla_tercios' || topic === 'horizonte_recto' || topic === 'espacio_negativo';
+    topic === 'que_es_cuadricula' ||
+    topic === 'regla_tercios' ||
+    topic === 'horizonte_recto' ||
+    topic === 'espacio_negativo';
 
   return (
     <>
@@ -68,6 +75,31 @@ export const AnimeHud: React.FC<AnimeHudProps> = ({
         height={1920}
         style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
       >
+        {/* Topic 0: 9 equal cells briefly illuminating during "Dividen la pantalla en nueve cuadros iguales." */}
+        {topic === 'que_es_cuadricula' && progress > 0.05 && finaleProgress < 0.95 && (() => {
+          const cellFade = Math.min(1, progress * 1.4) * Math.max(0, 1 - finaleProgress * 1.4);
+          const cells = [];
+          for (let row = 0; row < 3; row++) {
+            for (let col = 0; col < 3; col++) {
+              const idx = row * 3 + col;
+              const wave = 0.55 + 0.45 * Math.sin(frame * 0.16 - idx * 0.55);
+              cells.push(
+                <rect
+                  key={idx}
+                  x={col * 360 + 8}
+                  y={row * 640 + 8}
+                  width={344}
+                  height={624}
+                  rx={12}
+                  fill={ANIME_PAL.gold}
+                  opacity={(cellFade * 0.22 * wave).toFixed(3)}
+                />
+              );
+            }
+          }
+          return <g>{cells}</g>;
+        })()}
+
         {/* High-contrast 3x3 guide lines: 4px bright white + 2px solid black border (8px underlay) */}
         {showGrid && gridProgress > 0.01 && (
           <g opacity={Math.min(1, gridProgress)}>
@@ -119,7 +151,6 @@ export const AnimeHud: React.FC<AnimeHudProps> = ({
                   </React.Fragment>
                 );
               })}
-              {/* Moving cyan eye-flow dots traveling up the leading lines */}
               {[0, 0.5].map((off, k) => {
                 const p = ((frame * 0.03) + off) % 1;
                 return [-1, 1].map((side) => {
@@ -165,13 +196,14 @@ export const AnimeHud: React.FC<AnimeHudProps> = ({
         {showGrid &&
           dotsScale > 0.01 &&
           points.map(([px, py], idx) => {
-            const isActive = topic === 'horizonte_recto' ? idx >= 2 : idx === 3;
-            const col = isActive ? ANIME_PAL.gold : '#ffffff';
-            const ro = (isActive ? 32 : 20) * dotsScale * pulse;
-            const ri = (isActive ? 14 : 10) * dotsScale;
+            const allBright = topic === 'que_es_cuadricula';
+            const isActive = allBright || (topic === 'horizonte_recto' ? idx >= 2 : idx === 3);
+            const col = allBright ? (idx === 1 ? ANIME_PAL.green : ANIME_PAL.gold) : isActive ? ANIME_PAL.gold : '#ffffff';
+            const ro = (allBright ? 44 : isActive ? 32 : 20) * dotsScale * pulse;
+            const ri = (allBright ? 20 : isActive ? 14 : 10) * dotsScale;
             return (
               <g key={idx}>
-                <circle cx={px} cy={py} r={ro} fill={col} opacity={0.3} />
+                <circle cx={px} cy={py} r={ro} fill={col} opacity={allBright ? 0.38 : 0.3} />
                 <circle cx={px} cy={py} r={ri} fill={col} stroke="#000000" strokeWidth={5} />
               </g>
             );
@@ -184,6 +216,24 @@ export const AnimeHud: React.FC<AnimeHudProps> = ({
             <path d={d} fill="none" stroke={focusColor} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" />
           </React.Fragment>
         ))}
+
+        {/* Frame-0 eye-catching question marker for que_es_cuadricula */}
+        {questionScale > 0.01 && (
+          <g transform={`translate(${focusX}, ${focusY}) scale(${questionScale.toFixed(3)})`}>
+            <circle cx={0} cy={0} r={58} fill="#1d1426" stroke={ANIME_PAL.gold} strokeWidth={8} />
+            <text
+              x={0}
+              y={24}
+              textAnchor="middle"
+              fill={ANIME_PAL.gold}
+              fontFamily="'M PLUS Rounded 1c', 'Montserrat', sans-serif"
+              fontWeight="900"
+              fontSize="74"
+            >
+              ?
+            </text>
+          </g>
+        )}
 
         {/* Red X alert right from frame 0 */}
         {crossScale > 0.01 && (

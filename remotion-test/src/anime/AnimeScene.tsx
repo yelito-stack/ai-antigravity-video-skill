@@ -28,6 +28,7 @@ export const ANIME_PAL = {
 };
 
 export type AnimeTopic =
+  | 'que_es_cuadricula'
   | 'regla_tercios'
   | 'horizonte_recto'
   | 'lineas_guia'
@@ -192,10 +193,10 @@ export const AnimeScene: React.FC<AnimeSceneProps> = ({ topic, progress, camScal
       {/* Base Sky */}
       <rect x={-200} y={-200} width={1480} height={2320} fill="url(#animeSky)" />
 
-      {/* ─── TOPIC 1: REGLA DE TERCIOS ─── */}
-      {topic === 'regla_tercios' && (() => {
-        const subjectX = interpolate(progress, [0, 1], [540, 720]);
-        const sunX = interpolate(progress, [0, 1], [540, 340]);
+      {/* ─── TOPIC 0 & 1: LA CUADRÍCULA 3x3 & REGLA DE TERCIOS ─── */}
+      {(topic === 'que_es_cuadricula' || topic === 'regla_tercios') && (() => {
+        const subjectX = topic === 'que_es_cuadricula' ? 720 : interpolate(progress, [0, 1], [540, 720]);
+        const sunX = topic === 'que_es_cuadricula' ? 340 : interpolate(progress, [0, 1], [540, 340]);
         return (
           <g>
             <circle cx={sunX} cy={830} r={250} fill="url(#sunGlow)" />

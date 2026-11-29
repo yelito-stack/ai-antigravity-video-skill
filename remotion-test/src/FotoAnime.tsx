@@ -38,8 +38,9 @@ export const FotoAnime: React.FC<FotoAnimeProps> = ({
   const { fps, durationInFrames } = useVideoConfig();
 
   const transitionFrame = Math.round(transitionTime * fps);
-  const checkStartFrame = Math.round((transitionTime + 1.4) * fps);
   const finaleFrame = Math.round(finaleTime * fps);
+  const checkStartFrame =
+    topic === 'que_es_cuadricula' ? Math.round((finaleTime + 0.45) * fps) : Math.round((transitionTime + 1.4) * fps);
 
   const progress = spring({
     frame: Math.max(0, frame - transitionFrame),
@@ -47,14 +48,20 @@ export const FotoAnime: React.FC<FotoAnimeProps> = ({
     config: { damping: 18, stiffness: 85, mass: 0.9 },
   });
 
+  const finaleProgress = spring({
+    frame: Math.max(0, frame - finaleFrame),
+    fps,
+    config: { damping: 16, stiffness: 110, mass: 0.85 },
+  });
+
   const gridSpring = spring({
-    frame: Math.max(0, frame - (transitionFrame + 4)),
+    frame: topic === 'que_es_cuadricula' ? frame : Math.max(0, frame - (transitionFrame + 4)),
     fps,
     config: { damping: 16, stiffness: 120 },
   });
 
   const dotsSpring = spring({
-    frame: Math.max(0, frame - (transitionFrame + 16)),
+    frame: topic === 'que_es_cuadricula' ? Math.max(0, frame - finaleFrame) : Math.max(0, frame - (transitionFrame + 16)),
     fps,
     config: { damping: 14, stiffness: 180 },
   });
@@ -68,7 +75,10 @@ export const FotoAnime: React.FC<FotoAnimeProps> = ({
   // Focus coordinates per topic
   let focusX = 540;
   let focusY = 1045;
-  if (topic === 'regla_tercios' || topic === 'espacio_negativo') {
+  if (topic === 'que_es_cuadricula') {
+    focusX = interpolate(finaleProgress, [0, 1], [540, 720]);
+    focusY = interpolate(finaleProgress, [0, 1], [960, 640]);
+  } else if (topic === 'regla_tercios' || topic === 'espacio_negativo') {
     focusX = interpolate(progress, [0, 1], [540, 720]);
     focusY = 1045;
   } else if (topic === 'horizonte_recto') {
@@ -83,11 +93,30 @@ export const FotoAnime: React.FC<FotoAnimeProps> = ({
   }
 
   const pulse = 1 + Math.sin(frame * 0.3) * 0.05;
-  const crossScale = frame < transitionFrame ? pulse : Math.max(0, 1 - progress * 2.2);
+  const crossScale =
+    topic === 'que_es_cuadricula'
+      ? 0
+      : frame < transitionFrame
+        ? pulse
+        : Math.max(0, 1 - progress * 2.2);
+  const questionScale =
+    topic === 'que_es_cuadricula'
+      ? frame < transitionFrame
+        ? pulse
+        : Math.max(0, 1 - progress * 2.4)
+      : 0;
   const checkScale = frame >= checkStartFrame ? checkSpring : 0;
 
   const focusColor =
-    frame < transitionFrame ? ANIME_PAL.red : frame >= finaleFrame ? ANIME_PAL.green : ANIME_PAL.gold;
+    topic === 'que_es_cuadricula'
+      ? frame >= finaleFrame
+        ? ANIME_PAL.green
+        : ANIME_PAL.gold
+      : frame < transitionFrame
+        ? ANIME_PAL.red
+        : frame >= finaleFrame
+          ? ANIME_PAL.green
+          : ANIME_PAL.gold;
 
   const camScale = interpolate(frame, [0, durationInFrames], [1.0, 1.06]);
   const camPanX =
@@ -104,6 +133,22 @@ export const FotoAnime: React.FC<FotoAnimeProps> = ({
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
+
+  const hudGridProgress =
+    topic === 'que_es_cuadricula'
+      ? Math.max(0.55, gridSpring)
+      : frame < transitionFrame
+        ? 0
+        : gridSpring;
+
+  const hudDotsScale =
+    topic === 'que_es_cuadricula'
+      ? frame < finaleFrame
+        ? 0
+        : dotsSpring
+      : frame < transitionFrame + 16
+        ? 0
+        : dotsSpring;
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#14101d' }}>
@@ -124,12 +169,14 @@ export const FotoAnime: React.FC<FotoAnimeProps> = ({
       <AnimeHud
         topic={topic}
         progress={progress}
-        gridProgress={frame < transitionFrame ? 0 : gridSpring}
-        dotsScale={frame < transitionFrame + 16 ? 0 : dotsSpring}
+        finaleProgress={finaleProgress}
+        gridProgress={hudGridProgress}
+        dotsScale={hudDotsScale}
         focusX={focusX}
         focusY={focusY}
         focusColor={focusColor}
         crossScale={crossScale}
+        questionScale={questionScale}
         checkScale={checkScale}
         titleText={title}
         badgeScale={1}
