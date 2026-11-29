@@ -118,13 +118,13 @@ export const AnimeHud: React.FC<AnimeHudProps> = ({
         )}
       </svg>
 
-      {/* Top anime/manga camera telemetry & title pill */}
+      {/* Top anime/manga camera telemetry & title pill (TikTok safe zone: top >= 190px, side margins >= 60px) */}
       <div
         style={{
           position: 'absolute',
-          top: 76,
-          left: 56,
-          right: 56,
+          top: 190,
+          left: 60,
+          right: 60,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',

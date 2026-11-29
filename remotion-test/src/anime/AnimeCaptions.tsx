@@ -57,8 +57,8 @@ export const AnimeCaptions: React.FC<AnimeCaptionsProps> = ({ words }) => {
       style={{
         position: 'absolute',
         left: 60,
-        right: 60,
-        bottom: '28.5%', // Safe zone >= 28% from bottom for TikTok / Shorts
+        right: 220,
+        bottom: 510, // TikTok safe zone: clears bottom UI and right action column
         display: 'flex',
         justifyContent: 'center',
         pointerEvents: 'none',
@@ -69,17 +69,22 @@ export const AnimeCaptions: React.FC<AnimeCaptionsProps> = ({ words }) => {
         style={{
           position: 'relative',
           width: '100%',
-          minHeight: 196,
+          maxWidth: '100%',
+          minHeight: 176,
           background: 'rgba(22, 20, 38, 0.92)',
           border: '5px solid #14101d',
           borderRadius: 24,
           boxShadow: '0 10px 0 #14101d, 0 20px 44px rgba(10, 8, 22, 0.72), inset 0 0 0 3px rgba(255, 212, 102, 0.45)',
-          padding: '32px 44px',
+          padding: '28px 34px',
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '10px 16px',
+          alignContent: 'center',
+          gap: '8px 14px',
+          overflowWrap: 'break-word',
+          wordBreak: 'normal',
+          boxSizing: 'border-box',
           transform: `translateY(${((1 - boxSpring) * 16).toFixed(1)}px) scale(${(0.95 + 0.05 * boxSpring).toFixed(3)})`,
           opacity: Math.min(1, boxSpring * 1.4),
         }}
@@ -89,7 +94,7 @@ export const AnimeCaptions: React.FC<AnimeCaptionsProps> = ({ words }) => {
           style={{
             position: 'absolute',
             top: -16,
-            left: 36,
+            left: 32,
             background: ANIME_PAL.scarf,
             color: '#fff9ef',
             fontFamily: "'Montserrat', sans-serif",
@@ -110,7 +115,7 @@ export const AnimeCaptions: React.FC<AnimeCaptionsProps> = ({ words }) => {
           const pop = isSpoken
             ? spring({ frame: wordFrame, fps, config: { damping: 14, stiffness: 280, mass: 0.5 } })
             : 0;
-          const scale = isSpoken ? 1 + 0.09 * pop : 1;
+          const scale = isSpoken ? 1 + 0.08 * pop : 1;
 
           return (
             <span
@@ -118,7 +123,7 @@ export const AnimeCaptions: React.FC<AnimeCaptionsProps> = ({ words }) => {
               style={{
                 fontFamily: "'M PLUS Rounded 1c', 'Montserrat', sans-serif",
                 fontWeight: 900,
-                fontSize: 54,
+                fontSize: 46,
                 lineHeight: 1.24,
                 color: isSpoken ? ANIME_PAL.gold : '#fdf8f5',
                 WebkitTextStroke: '3px #14101d',
@@ -128,6 +133,7 @@ export const AnimeCaptions: React.FC<AnimeCaptionsProps> = ({ words }) => {
                   : '0 4px 0 #14101d',
                 transform: `scale(${scale.toFixed(3)})`,
                 display: 'inline-block',
+                maxWidth: '100%',
               }}
             >
               {w.word}
