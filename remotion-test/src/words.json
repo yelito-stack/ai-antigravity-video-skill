@@ -1,0 +1,126 @@
+{
+  "duration": 10.416,
+  "fps": 30,
+  "words": [
+    {
+      "word": "Deja",
+      "start": 0.0,
+      "end": 0.48
+    },
+    {
+      "word": "de",
+      "start": 0.48,
+      "end": 0.62
+    },
+    {
+      "word": "llenar",
+      "start": 0.62,
+      "end": 1.0
+    },
+    {
+      "word": "toda",
+      "start": 1.0,
+      "end": 1.2
+    },
+    {
+      "word": "la",
+      "start": 1.2,
+      "end": 1.42
+    },
+    {
+      "word": "pantalla.",
+      "start": 1.42,
+      "end": 1.9
+    },
+    {
+      "word": "Deja",
+      "start": 2.76,
+      "end": 3.28
+    },
+    {
+      "word": "aire",
+      "start": 3.28,
+      "end": 3.5
+    },
+    {
+      "word": "limpio",
+      "start": 3.5,
+      "end": 3.98
+    },
+    {
+      "word": "alrededor",
+      "start": 3.98,
+      "end": 4.2
+    },
+    {
+      "word": "de",
+      "start": 4.2,
+      "end": 4.64
+    },
+    {
+      "word": "tu",
+      "start": 4.64,
+      "end": 4.76
+    },
+    {
+      "word": "sujeto.",
+      "start": 4.76,
+      "end": 5.5
+    },
+    {
+      "word": "Entre",
+      "start": 6.06,
+      "end": 6.42
+    },
+    {
+      "word": "menos",
+      "start": 6.42,
+      "end": 6.72
+    },
+    {
+      "word": "estorbe",
+      "start": 6.72,
+      "end": 7.24
+    },
+    {
+      "word": "en",
+      "start": 7.24,
+      "end": 7.36
+    },
+    {
+      "word": "el",
+      "start": 7.36,
+      "end": 7.46
+    },
+    {
+      "word": "fondo,",
+      "start": 7.46,
+      "end": 7.78
+    },
+    {
+      "word": "más",
+      "start": 8.16,
+      "end": 8.3
+    },
+    {
+      "word": "fuerza",
+      "start": 8.3,
+      "end": 8.66
+    },
+    {
+      "word": "tiene",
+      "start": 8.66,
+      "end": 9.0
+    },
+    {
+      "word": "la",
+      "start": 9.0,
+      "end": 9.18
+    },
+    {
+      "word": "foto.",
+      "start": 9.18,
+      "end": 9.46
+    }
+  ]
+}
