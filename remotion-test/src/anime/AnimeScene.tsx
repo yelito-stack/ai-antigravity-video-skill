@@ -29,6 +29,7 @@ export const ANIME_PAL = {
 
 export type AnimeTopic =
   | 'que_es_cuadricula'
+  | 'mito_camara'
   | 'regla_tercios'
   | 'horizonte_recto'
   | 'lineas_guia'
@@ -192,6 +193,109 @@ export const AnimeScene: React.FC<AnimeSceneProps> = ({ topic, progress, camScal
 
       {/* Base Sky */}
       <rect x={-200} y={-200} width={1480} height={2320} fill="url(#animeSky)" />
+
+      {/* ─── TOPIC: MITO CÁMARA CARA ─── */}
+      {topic === 'mito_camara' && (() => {
+        const expensiveOp = Math.max(0, 1 - progress * 1.45);
+        const expensiveScale = interpolate(progress, [0, 1], [1, 0.78]);
+        const duoOp = Math.min(1, Math.max(0, (progress - 0.15) * 1.35));
+        const duoScale = interpolate(duoOp, [0, 1], [0.82, 1]);
+        const floatY = Math.sin(frame * 0.1) * 8;
+        return (
+          <g>
+            {/* Soft twilight mountain horizon glow */}
+            <circle cx={540} cy={880} r={340} fill="url(#sunGlow)" opacity={0.85} />
+            <path d="M -40 1240 Q 260 1120 540 1200 T 1120 1160 L 1120 1920 L -40 1920 Z" fill="#2c2d52" stroke={ANIME_PAL.ink} strokeWidth={5} />
+
+            {/* ACT 1 (Frame 0): Giant expensive pro camera surrounded by high price tags */}
+            {expensiveOp > 0.01 && (
+              <g opacity={expensiveOp} transform={`translate(540, ${(920 + floatY * 0.5).toFixed(1)}) scale(${expensiveScale.toFixed(3)})`}>
+                {/* Massive pro DSLR body */}
+                <rect x={-230} y={-145} width={460} height={280} rx={28} fill="#252438" stroke={ANIME_PAL.ink} strokeWidth={8} />
+                {/* Pentaprism & hot shoe */}
+                <path d="M -95 -145 L -65 -215 L 65 -215 L 95 -145 Z" fill="#32314a" stroke={ANIME_PAL.ink} strokeWidth={8} strokeLinejoin="round" />
+                <rect x={-40} y={-232} width={80} height={18} rx={4} fill="#5c5e7d" stroke={ANIME_PAL.ink} strokeWidth={5} />
+                {/* Grip & shutter dial */}
+                <rect x={145} y={-172} width={54} height={28} rx={8} fill="#4b4d6b" stroke={ANIME_PAL.ink} strokeWidth={5} />
+                <rect x={-215} y={-130} width={72} height={250} rx={18} fill="#1b1a2b" />
+                {/* Giant telephoto lens */}
+                <circle cx={15} cy={10} r={148} fill="#1a1929" stroke={ANIME_PAL.ink} strokeWidth={8} />
+                <circle cx={15} cy={10} r={126} fill="#2c2d45" stroke={ANIME_PAL.red} strokeWidth={7} />
+                <circle cx={15} cy={10} r={96} fill="#18223d" stroke={ANIME_PAL.ink} strokeWidth={6} />
+                <circle cx={15} cy={10} r={66} fill="#2d4c7a" opacity={0.85} />
+                {/* Anime glass reflection */}
+                <ellipse cx={-18} cy={-26} rx={26} ry={14} fill="#a8e4ff" opacity={0.75} transform="rotate(-30 -18 -26)" />
+                <circle cx={46} cy={38} r={10} fill="#ffffff" opacity={0.65} />
+
+                {/* Floating high price tags around the giant camera */}
+                {[
+                  { x: -245, y: -185, rot: -14, label: '$4,999' },
+                  { x: 240, y: -170, rot: 12, label: '$3,500' },
+                  { x: -260, y: 120, rot: 9, label: '$$$' },
+                  { x: 250, y: 135, rot: -11, label: 'PRO $$$' },
+                ].map((tag, i) => (
+                  <g
+                    key={i}
+                    transform={`translate(${tag.x}, ${(tag.y + Math.sin(frame * 0.14 + i) * 7).toFixed(1)}) rotate(${tag.rot})`}
+                  >
+                    <rect x={-96} y={-36} width={192} height={72} rx={14} fill="#ff4d5e" stroke={ANIME_PAL.ink} strokeWidth={6} />
+                    <circle cx={-74} cy={0} r={8} fill="#fff9ef" stroke={ANIME_PAL.ink} strokeWidth={3} />
+                    <text
+                      x={10}
+                      y={12}
+                      textAnchor="middle"
+                      fill="#fff9ef"
+                      fontFamily="'Montserrat', sans-serif"
+                      fontWeight="900"
+                      fontSize="34"
+                    >
+                      {tag.label}
+                    </text>
+                  </g>
+                ))}
+              </g>
+            )}
+
+            {/* ACT 2 & 3: Smartphone + Simple Compact Camera side by side glowing with golden light */}
+            {duoOp > 0.01 && (
+              <g opacity={duoOp} transform={`translate(540, ${(930 + floatY * 0.4).toFixed(1)}) scale(${duoScale.toFixed(3)})`}>
+                {/* Warm golden highlight halos behind both devices */}
+                <circle cx={-195} cy={0} r={180} fill="url(#sunGlow)" opacity={0.65} />
+                <circle cx={195} cy={0} r={180} fill="url(#sunGlow)" opacity={0.65} />
+
+                {/* LEFT: Sleek cel-shaded Smartphone */}
+                <g transform="translate(-195, 0)">
+                  <rect x={-96} y={-168} width={192} height={336} rx={30} fill="#1f233b" stroke={ANIME_PAL.ink} strokeWidth={8} />
+                  {/* Smartphone screen showing mini sunset photo + tiny grid */}
+                  <rect x={-80} y={-146} width={160} height={292} rx={16} fill="url(#animeSky)" stroke={ANIME_PAL.ink} strokeWidth={4} />
+                  <circle cx={-22} cy={-30} r={24} fill={ANIME_PAL.sunCore} />
+                  <polygon points="-80,146 -10,18 80,146" fill="#635396" opacity={0.85} />
+                  <line x1={-27} y1={-146} x2={-27} y2={146} stroke="#ffffff" strokeWidth={2.5} opacity={0.85} />
+                  <line x1={27} y1={-146} x2={27} y2={146} stroke="#ffffff" strokeWidth={2.5} opacity={0.85} />
+                  <line x1={-80} y1={-48} x2={80} y2={-48} stroke="#ffffff" strokeWidth={2.5} opacity={0.85} />
+                  <line x1={-80} y1={48} x2={80} y2={48} stroke="#ffffff" strokeWidth={2.5} opacity={0.85} />
+                  {/* Camera notch & home pill */}
+                  <rect x={-26} y={-138} width={52} height={10} rx={5} fill="#14101d" />
+                  <rect x={-32} y={132} width={64} height={6} rx={3} fill="#ffffff" opacity={0.75} />
+                </g>
+
+                {/* RIGHT: Simple Compact Camera */}
+                <g transform="translate(195, 10)">
+                  <rect x={-142} y={-98} width={284} height={196} rx={26} fill="#3a4b73" stroke={ANIME_PAL.ink} strokeWidth={8} />
+                  <rect x={-142} y={-44} width={284} height={98} fill="#252c4a" />
+                  {/* Shutter button & flash */}
+                  <rect x={70} y={-118} width={44} height={20} rx={6} fill={ANIME_PAL.gold} stroke={ANIME_PAL.ink} strokeWidth={5} />
+                  <rect x={-112} y={-78} width={44} height={22} rx={6} fill="#fff9cf" stroke={ANIME_PAL.ink} strokeWidth={4} />
+                  {/* Compact lens */}
+                  <circle cx={14} cy={6} r={70} fill="#1a1c30" stroke={ANIME_PAL.ink} strokeWidth={7} />
+                  <circle cx={14} cy={6} r={50} fill="#2c4d7d" stroke={ANIME_PAL.gold} strokeWidth={4} />
+                  <ellipse cx={-4} cy={-12} rx={16} ry={9} fill="#a8e4ff" opacity={0.8} transform="rotate(-30 -4 -12)" />
+                </g>
+              </g>
+            )}
+          </g>
+        );
+      })()}
 
       {/* ─── TOPIC 0 & 1: LA CUADRÍCULA 3x3 & REGLA DE TERCIOS ─── */}
       {(topic === 'que_es_cuadricula' || topic === 'regla_tercios') && (() => {

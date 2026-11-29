@@ -53,6 +53,7 @@ export const AnimeHud: React.FC<AnimeHudProps> = ({
 
   const showGrid =
     topic === 'que_es_cuadricula' ||
+    topic === 'mito_camara' ||
     topic === 'regla_tercios' ||
     topic === 'horizonte_recto' ||
     topic === 'espacio_negativo';

@@ -78,6 +78,9 @@ export const FotoAnime: React.FC<FotoAnimeProps> = ({
   if (topic === 'que_es_cuadricula') {
     focusX = interpolate(finaleProgress, [0, 1], [540, 720]);
     focusY = interpolate(finaleProgress, [0, 1], [960, 640]);
+  } else if (topic === 'mito_camara') {
+    focusX = 540;
+    focusY = 930;
   } else if (topic === 'regla_tercios' || topic === 'espacio_negativo') {
     focusX = interpolate(progress, [0, 1], [540, 720]);
     focusY = 1045;
