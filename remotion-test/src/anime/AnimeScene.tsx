@@ -27,33 +27,120 @@ export const ANIME_PAL = {
   cyan: '#7be8ff',
 };
 
+export type AnimeTopic =
+  | 'regla_tercios'
+  | 'horizonte_recto'
+  | 'lineas_guia'
+  | 'espacio_negativo'
+  | 'baja_la_camara';
+
 interface AnimeSceneProps {
-  clutterOpacity: number; // 1 = cluttered, 0 = clean negative space
-  subjectX: number;       // 540 (center) -> 720 (right third)
+  topic: AnimeTopic;
+  progress: number; // 0 = problem state (frame 0), 1 = solved state
   camScale: number;
   camPanX: number;
   frame: number;
 }
 
-export const AnimeScene: React.FC<AnimeSceneProps> = ({
-  clutterOpacity,
-  subjectX,
-  camScale,
-  camPanX,
+const AnimeTraveler: React.FC<{ x: number; y: number; scale?: number; frame: number; standing?: boolean }> = ({
+  x,
+  y,
+  scale = 1,
   frame,
+  standing = false,
 }) => {
   const scarfWave = Math.sin(frame * 0.14) * 10;
-  const leafDrift = frame * 2.2;
-  const clutterSlide = interpolate(clutterOpacity, [0, 1], [180, 0]);
+  return (
+    <g transform={`translate(${x.toFixed(1)}, ${y.toFixed(1)}) scale(${scale.toFixed(3)})`}>
+      <ellipse cx={0} cy={8} rx={standing ? 64 : 78} ry={16} fill="#313961" opacity={0.55} />
+      {/* Flowing crimson scarf */}
+      <path
+        d={`M -16 ${standing ? -148 : -92} Q -88 ${(standing ? -144 : -88) + scarfWave} -158 ${(standing ? -118 : -62) + scarfWave * 1.3} L -146 ${(standing ? -90 : -34) + scarfWave * 1.2} Q -82 ${(standing ? -116 : -60) + scarfWave * 0.8} -14 ${standing ? -124 : -68} Z`}
+        fill={ANIME_PAL.scarf}
+        stroke={ANIME_PAL.ink}
+        strokeWidth={5}
+        strokeLinejoin="round"
+      />
+      {standing && (
+        <>
+          <rect x={-26} y={-58} width={20} height={62} rx={8} fill="#1f2542" stroke={ANIME_PAL.ink} strokeWidth={5} />
+          <rect x={6} y={-58} width={20} height={62} rx={8} fill="#1f2542" stroke={ANIME_PAL.ink} strokeWidth={5} />
+        </>
+      )}
+      {/* Cobalt blue winter jacket */}
+      <path
+        d={
+          standing
+            ? 'M -44 -142 Q -52 -92 -40 -52 L 40 -52 Q 52 -92 44 -142 Z'
+            : 'M -46 -86 Q -56 -32 -44 6 L 44 6 Q 56 -34 42 -86 Z'
+        }
+        fill={ANIME_PAL.jacket}
+        stroke={ANIME_PAL.ink}
+        strokeWidth={5}
+        strokeLinejoin="round"
+      />
+      <path
+        d={
+          standing
+            ? 'M -42 -138 Q -46 -94 -36 -56 L -18 -56 Q -24 -94 -22 -138 Z'
+            : 'M -44 -82 Q -48 -36 -38 2 L -20 2 Q -26 -36 -24 -82 Z'
+        }
+        fill={ANIME_PAL.jacketHi}
+        opacity={0.72}
+      />
+      {/* Backpack */}
+      <rect
+        x={-28}
+        y={standing ? -128 : -72}
+        width={52}
+        height={60}
+        rx={14}
+        fill="#7a5244"
+        stroke={ANIME_PAL.ink}
+        strokeWidth={5}
+      />
+      <rect
+        x={-20}
+        y={standing ? -112 : -56}
+        width={36}
+        height={18}
+        rx={6}
+        fill="#966857"
+        stroke={ANIME_PAL.ink}
+        strokeWidth={3}
+      />
+      {/* Scarf collar */}
+      <ellipse cx={0} cy={standing ? -142 : -86} rx={36} ry={16} fill={ANIME_PAL.scarf} stroke={ANIME_PAL.ink} strokeWidth={5} />
+      {/* Copper-red anime hair */}
+      <path
+        d={`M -42 ${standing ? -174 : -118} Q -48 ${standing ? -228 : -172} 0 ${standing ? -230 : -174} Q 48 ${standing ? -228 : -172} 44 ${standing ? -172 : -116} Q 48 ${standing ? -140 : -84} 26 ${standing ? -132 : -76} Q 0 ${standing ? -128 : -72} -28 ${standing ? -134 : -78} Q -58 ${(standing ? -138 : -82) + scarfWave * 0.4} -72 ${(standing ? -154 : -98) + scarfWave * 0.5} Q -48 ${standing ? -156 : -100} -42 ${standing ? -174 : -118} Z`}
+        fill={ANIME_PAL.hair}
+        stroke={ANIME_PAL.ink}
+        strokeWidth={5}
+        strokeLinejoin="round"
+      />
+      <path
+        d={`M -34 ${standing ? -184 : -128} Q -34 ${standing ? -218 : -162} -4 ${standing ? -222 : -166} Q -18 ${standing ? -200 : -144} -18 ${standing ? -172 : -116} Z`}
+        fill={ANIME_PAL.hairHi}
+        opacity={0.85}
+      />
+    </g>
+  );
+};
 
+export const AnimeScene: React.FC<AnimeSceneProps> = ({ topic, progress, camScale, camPanX, frame }) => {
+  const leafDrift = frame * 2.2;
   const motes = [
     [180, 320, 6], [340, 480, 8], [860, 380, 7], [620, 260, 5],
     [940, 640, 9], [260, 720, 6], [780, 520, 5], [460, 340, 7],
   ];
-
   const petals = [
     [140, 220], [420, 160], [760, 280], [920, 420], [310, 540],
   ];
+
+  // Topic-specific transforms
+  const tiltDeg = topic === 'horizonte_recto' ? interpolate(progress, [0, 1], [-8.5, 0]) : 0;
+  const horizonY = topic === 'horizonte_recto' ? interpolate(progress, [0, 1], [960, 1280]) : 1140;
 
   return (
     <svg
@@ -68,7 +155,6 @@ export const AnimeScene: React.FC<AnimeSceneProps> = ({
       }}
     >
       <defs>
-        {/* Makoto Shinkai golden-hour twilight sky gradient from estilo_anime_01 */}
         <linearGradient id="animeSky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={ANIME_PAL.skyTop} />
           <stop offset="28%" stopColor={ANIME_PAL.skyMid} />
@@ -95,145 +181,270 @@ export const AnimeScene: React.FC<AnimeSceneProps> = ({
           <stop offset="48%" stopColor="#a786d4" />
           <stop offset="100%" stopColor="#564a8c" />
         </linearGradient>
+
+        <linearGradient id="lakeWater" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#e88a9e" />
+          <stop offset="35%" stopColor="#6c5ea3" />
+          <stop offset="100%" stopColor="#21274a" />
+        </linearGradient>
       </defs>
 
-      {/* 1. Serene Anime Sunset Sky */}
-      <rect x={0} y={0} width={1080} height={1920} fill="url(#animeSky)" />
+      {/* Base Sky */}
+      <rect x={-200} y={-200} width={1480} height={2320} fill="url(#animeSky)" />
 
-      {/* Warm luminous sun on left balancing the right-third subject */}
-      <circle cx={320} cy={880} r={260} fill="url(#sunGlow)" />
-      <circle cx={320} cy={880} r={82} fill={ANIME_PAL.sunCore} />
-
-      {/* Soft distant pastel anime horizon mist */}
-      <path
-        d="M -60 1120 Q 240 1050 540 1110 T 1140 1080 L 1140 1920 L -60 1920 Z"
-        fill="#6b619e"
-        opacity={0.45}
-      />
-
-      {/* 2. CLUTTER LAYER (Frame 0 saturated scene -> glides & fades away cleanly mid-audio!) */}
-      {clutterOpacity > 0.01 && (
-        <g opacity={clutterOpacity}>
-          {/* Busy crowded background mountains & fortress silhouettes */}
-          <g transform={`translate(0, ${(clutterSlide * 0.4).toFixed(1)})`}>
-            <polygon points="-40,1240 220,680 490,1240" fill="url(#distantPeak)" stroke={ANIME_PAL.ink} strokeWidth={4} />
-            <polygon points="360,1260 660,560 980,1260" fill="url(#distantPeak)" stroke={ANIME_PAL.ink} strokeWidth={4} />
-            <polygon points="680,1240 960,700 1180,1240" fill="#635396" stroke={ANIME_PAL.ink} strokeWidth={4} />
-            {/* Distracting castle ruins */}
+      {/* ─── TOPIC 1: REGLA DE TERCIOS ─── */}
+      {topic === 'regla_tercios' && (() => {
+        const subjectX = interpolate(progress, [0, 1], [540, 720]);
+        const sunX = interpolate(progress, [0, 1], [540, 340]);
+        return (
+          <g>
+            <circle cx={sunX} cy={830} r={250} fill="url(#sunGlow)" />
+            <circle cx={sunX} cy={830} r={80} fill={ANIME_PAL.sunCore} />
+            {/* Soft distant mountains */}
+            <polygon points="-60,1220 260,790 610,1220" fill="url(#distantPeak)" opacity={0.72} stroke={ANIME_PAL.ink} strokeWidth={4} />
+            <polygon points="460,1240 840,740 1160,1240" fill="url(#distantPeak)" opacity={0.82} stroke={ANIME_PAL.ink} strokeWidth={4} />
+            {/* Snowy cliff */}
             <path
-              d="M 760 960 L 760 800 L 800 800 L 800 840 L 840 840 L 840 760 L 900 760 L 900 850 L 950 850 L 950 960 Z"
-              fill="#3d3866"
+              d={`M -40 1260 Q ${subjectX - 240} 1180 ${subjectX} 1140 Q ${subjectX + 260} 1180 1120 1260 L 1120 1920 L -40 1920 Z`}
+              fill={ANIME_PAL.cliff}
+              stroke={ANIME_PAL.ink}
+              strokeWidth={5}
+            />
+            <path
+              d={`M -40 1260 Q ${subjectX - 240} 1180 ${subjectX} 1140 Q ${subjectX + 260} 1180 1120 1260 L 1120 1320 Q ${subjectX} 1230 -40 1320 Z`}
+              fill="url(#snowRidge)"
               stroke={ANIME_PAL.ink}
               strokeWidth={4}
             />
+            <AnimeTraveler x={subjectX} y={1142} frame={frame} />
           </g>
+        );
+      })()}
 
-          {/* Heavy crowded sunset clouds */}
-          <g transform={`translate(${(-clutterSlide * 0.5).toFixed(1)}, 0)`}>
-            <ellipse cx={260} cy={430} rx={210} ry={52} fill="#e87a90" stroke={ANIME_PAL.ink} strokeWidth={3} />
-            <ellipse cx={780} cy={380} rx={240} ry={58} fill="#d66c8e" stroke={ANIME_PAL.ink} strokeWidth={3} />
-            <ellipse cx={540} cy={560} rx={280} ry={46} fill="#f29b7e" stroke={ANIME_PAL.ink} strokeWidth={3} />
-          </g>
-
-          {/* Overhanging crimson autumn maple branches crowding top & left (inspired by estilo_anime_01) */}
-          <g transform={`translate(${(-clutterSlide).toFixed(1)}, ${(-clutterSlide * 0.6).toFixed(1)})`}>
-            <path d="M -30 980 Q 40 520 120 260 Q 320 210 620 180" fill="none" stroke="#241729" strokeWidth={34} strokeLinecap="round" />
-            <path d="M 100 320 Q 260 400 440 360" fill="none" stroke="#241729" strokeWidth={18} strokeLinecap="round" />
-            {[
-              [90, 220, 125], [250, 170, 145], [440, 195, 130], [610, 170, 110],
-              [190, 340, 105], [380, 355, 115], [530, 310, 95],
-            ].map(([cx, cy, r], idx) => (
-              <g key={idx}>
-                <circle cx={cx} cy={cy} r={r} fill={idx % 2 === 0 ? ANIME_PAL.mapleDark : ANIME_PAL.mapleMid} stroke={ANIME_PAL.ink} strokeWidth={4} />
-                <circle cx={cx + 22} cy={cy - 18} r={r * 0.58} fill={ANIME_PAL.mapleHi} opacity={0.75} />
-              </g>
-            ))}
-          </g>
-
-          {/* Crowded right-side dark pines & foreground rocks */}
-          <g transform={`translate(${clutterSlide.toFixed(1)}, 0)`}>
-            {[840, 930, 1010, 120, 210].map((px, idx) => (
-              <polygon
-                key={idx}
-                points={`${px},740 ${px - 85},1260 ${px + 85},1260`}
-                fill={idx % 2 === 0 ? '#1f2b4d' : '#2a3a63'}
-                stroke={ANIME_PAL.ink}
-                strokeWidth={4}
-              />
-            ))}
-          </g>
+      {/* ─── TOPIC 2: HORIZONTE RECTO ─── */}
+      {topic === 'horizonte_recto' && (
+        <g transform={`rotate(${tiltDeg.toFixed(2)} 540 ${horizonY.toFixed(1)})`}>
+          {/* Warm sunset sky above horizon */}
+          <rect x={-300} y={-400} width={1680} height={horizonY + 410} fill="url(#animeSky)" />
+          {/* Luminous sun sitting right above the horizon */}
+          <circle cx={360} cy={horizonY - 120} r={240} fill="url(#sunGlow)" />
+          <circle cx={360} cy={horizonY - 120} r={78} fill={ANIME_PAL.sunCore} />
+          {/* Distant anime mountain silhouette resting on horizon */}
+          <polygon
+            points={`-200,${horizonY} 160,${horizonY - 260} 520,${horizonY}`}
+            fill="#8869b8"
+            stroke={ANIME_PAL.ink}
+            strokeWidth={4}
+          />
+          <polygon
+            points={`340,${horizonY} 720,${horizonY - 360} 1180,${horizonY}`}
+            fill="url(#distantPeak)"
+            stroke={ANIME_PAL.ink}
+            strokeWidth={4}
+          />
+          {/* Calm twilight alpine lake below the horizon */}
+          <rect x={-300} y={horizonY} width={1680} height={1100} fill="url(#lakeWater)" />
+          <line x1={-300} y1={horizonY} x2={1380} y2={horizonY} stroke={ANIME_PAL.skyGold} strokeWidth={6} />
+          {/* Sun reflection shimmer on the water */}
+          {[0, 1, 2, 3, 4].map((i) => (
+            <rect
+              key={i}
+              x={360 - (70 - i * 11)}
+              y={horizonY + 26 + i * 32}
+              width={(70 - i * 11) * 2}
+              height={10}
+              rx={5}
+              fill={ANIME_PAL.sunCore}
+              opacity={(0.7 - i * 0.12).toFixed(2)}
+            />
+          ))}
         </g>
       )}
 
-      {/* 3. CLEAN SNOWY CLIFF & LONE ANIME TRAVELER SUBJECT (cel-shaded, warm golden rim light) */}
-      <g>
-        {/* Minimal snowy cliff ridge */}
-        <path
-          d={`M -40 1260 Q ${subjectX - 240} 1180 ${subjectX} 1140 Q ${subjectX + 260} 1180 1120 1260 L 1120 1920 L -40 1920 Z`}
-          fill={ANIME_PAL.cliff}
-          stroke={ANIME_PAL.ink}
-          strokeWidth={5}
-        />
-        <path
-          d={`M -40 1260 Q ${subjectX - 240} 1180 ${subjectX} 1140 Q ${subjectX + 260} 1180 1120 1260 L 1120 1320 Q ${subjectX} 1230 -40 1320 Z`}
-          fill="url(#snowRidge)"
-          stroke={ANIME_PAL.ink}
-          strokeWidth={4}
-        />
+      {/* ─── TOPIC 3: LÍNEAS GUÍA ─── */}
+      {topic === 'lineas_guia' && (() => {
+        const clutterOp = Math.max(0, 1 - progress * 1.4);
+        const pathOp = Math.min(1, progress * 1.3);
+        return (
+          <g>
+            <circle cx={540} cy={780} r={240} fill="url(#sunGlow)" />
+            <circle cx={540} cy={780} r={74} fill={ANIME_PAL.sunCore} />
+            {/* Distant hills */}
+            <path d="M -40 1040 Q 260 880 540 990 T 1120 960 L 1120 1920 L -40 1920 Z" fill="#5e4c8f" stroke={ANIME_PAL.ink} strokeWidth={4} />
+            {/* Valley ground */}
+            <rect x={0} y={1020} width={1080} height={900} fill="#252c4d" />
 
-        {/* Cel-shaded anime traveler silhouette sitting on the snowy ridge (inspired by estilo_anime_01 & 02) */}
-        <g transform={`translate(${subjectX.toFixed(1)}, 1142)`}>
-          {/* Soft shadow on snow */}
-          <ellipse cx={0} cy={8} rx={78} ry={16} fill="#313961" opacity={0.55} />
+            {/* Frame 0: cluttered directionless rocks & uneven trees */}
+            {clutterOp > 0.01 && (
+              <g opacity={clutterOp}>
+                {[
+                  [140, 1220, 110, 60], [880, 1180, 130, 70], [280, 1460, 150, 75],
+                  [780, 1420, 140, 68], [460, 1300, 110, 50], [160, 1660, 160, 80],
+                ].map(([rx, ry, rw, rh], i) => (
+                  <ellipse key={i} cx={rx} cy={ry} rx={rw} ry={rh} fill="#39406b" stroke={ANIME_PAL.ink} strokeWidth={4} />
+                ))}
+                {[120, 960, 260, 820, 380, 720].map((px, i) => (
+                  <polygon
+                    key={i}
+                    points={`${px},${900 + (i % 3) * 80} ${px - 65},${1220 + (i % 3) * 80} ${px + 65},${1220 + (i % 3) * 80}`}
+                    fill="#1b2645"
+                    stroke={ANIME_PAL.ink}
+                    strokeWidth={4}
+                  />
+                ))}
+              </g>
+            )}
 
-          {/* Flowing crimson scarf waving gently in the wind */}
-          <path
-            d={`M -16 -92 Q -88 ${-88 + scarfWave} -156 ${-62 + scarfWave * 1.3} L -144 ${-34 + scarfWave * 1.2} Q -82 ${-60 + scarfWave * 0.8} -14 -68 Z`}
-            fill={ANIME_PAL.scarf}
-            stroke={ANIME_PAL.ink}
-            strokeWidth={5}
-            strokeLinejoin="round"
-          />
+            {/* Solved: converging anime wooden boardwalk + glowing stone pathway pointing straight to the traveler! */}
+            {pathOp > 0.01 && (
+              <g opacity={pathOp}>
+                {/* Perspective road / boardwalk */}
+                <polygon points="480,1040 600,1040 1040,1920 40,1920" fill="#463a6b" stroke={ANIME_PAL.ink} strokeWidth={5} />
+                <polygon points="500,1040 580,1040 940,1920 140,1920" fill="#8b6fa8" stroke={ANIME_PAL.ink} strokeWidth={4} />
+                {/* Perspective boardwalk planks */}
+                {[0.12, 0.24, 0.38, 0.54, 0.72, 0.9].map((f, i) => {
+                  const y = interpolate(f, [0, 1], [1060, 1900]);
+                  const hw = interpolate(f, [0, 1], [50, 440]);
+                  return <line key={i} x1={540 - hw} y1={y} x2={540 + hw} y2={y} stroke={ANIME_PAL.ink} strokeWidth={4} opacity={0.65} />;
+                })}
+                {/* Wooden railing posts on both sides */}
+                <line x1={40} y1={1820} x2={475} y2={1010} stroke="#2a1d38" strokeWidth={18} />
+                <line x1={1040} y1={1820} x2={605} y2={1010} stroke="#2a1d38" strokeWidth={18} />
+                <line x1={40} y1={1820} x2={475} y2={1010} stroke={ANIME_PAL.mapleHi} strokeWidth={6} />
+                <line x1={1040} y1={1820} x2={605} y2={1010} stroke={ANIME_PAL.mapleHi} strokeWidth={6} />
+              </g>
+            )}
 
-          {/* Cobalt blue winter jacket + warm golden rim highlight */}
-          <path
-            d="M -46 -86 Q -56 -32 -44 6 L 44 6 Q 56 -34 42 -86 Z"
-            fill={ANIME_PAL.jacket}
-            stroke={ANIME_PAL.ink}
-            strokeWidth={5}
-            strokeLinejoin="round"
-          />
-          <path
-            d="M -44 -82 Q -48 -36 -38 2 L -20 2 Q -26 -36 -24 -82 Z"
-            fill={ANIME_PAL.jacketHi}
-            opacity={0.7}
-          />
+            {/* Small traveler standing at the exact convergence focal point */}
+            <AnimeTraveler x={540} y={1060} scale={0.76} standing frame={frame} />
+          </g>
+        );
+      })()}
 
-          {/* Brown adventure backpack */}
-          <rect x={-30} y={-72} width={54} height={64} rx={14} fill="#7a5244" stroke={ANIME_PAL.ink} strokeWidth={5} />
-          <rect x={-22} y={-56} width={38} height={20} rx={6} fill="#966857" stroke={ANIME_PAL.ink} strokeWidth={3} />
+      {/* ─── TOPIC 4: ESPACIO NEGATIVO ─── */}
+      {topic === 'espacio_negativo' && (() => {
+        const clutterOp = Math.max(0, 1 - progress);
+        const clutterSlide = interpolate(clutterOp, [0, 1], [180, 0]);
+        const subjectX = interpolate(progress, [0, 1], [540, 720]);
+        return (
+          <g>
+            <circle cx={320} cy={880} r={260} fill="url(#sunGlow)" />
+            <circle cx={320} cy={880} r={82} fill={ANIME_PAL.sunCore} />
+            <path d="M -60 1120 Q 240 1050 540 1110 T 1140 1080 L 1140 1920 L -60 1920 Z" fill="#6b619e" opacity={0.45} />
 
-          {/* Crimson scarf collar */}
-          <ellipse cx={0} cy={-86} rx={36} ry={16} fill={ANIME_PAL.scarf} stroke={ANIME_PAL.ink} strokeWidth={5} />
+            {clutterOp > 0.01 && (
+              <g opacity={clutterOp}>
+                <g transform={`translate(0, ${(clutterSlide * 0.4).toFixed(1)})`}>
+                  <polygon points="-40,1240 220,680 490,1240" fill="url(#distantPeak)" stroke={ANIME_PAL.ink} strokeWidth={4} />
+                  <polygon points="360,1260 660,560 980,1260" fill="url(#distantPeak)" stroke={ANIME_PAL.ink} strokeWidth={4} />
+                  <polygon points="680,1240 960,700 1180,1240" fill="#635396" stroke={ANIME_PAL.ink} strokeWidth={4} />
+                  <path
+                    d="M 760 960 L 760 800 L 800 800 L 800 840 L 840 840 L 840 760 L 900 760 L 900 850 L 950 850 L 950 960 Z"
+                    fill="#3d3866"
+                    stroke={ANIME_PAL.ink}
+                    strokeWidth={4}
+                  />
+                </g>
+                <g transform={`translate(${(-clutterSlide * 0.5).toFixed(1)}, 0)`}>
+                  <ellipse cx={260} cy={430} rx={210} ry={52} fill="#e87a90" stroke={ANIME_PAL.ink} strokeWidth={3} />
+                  <ellipse cx={780} cy={380} rx={240} ry={58} fill="#d66c8e" stroke={ANIME_PAL.ink} strokeWidth={3} />
+                  <ellipse cx={540} cy={560} rx={280} ry={46} fill="#f29b7e" stroke={ANIME_PAL.ink} strokeWidth={3} />
+                </g>
+                <g transform={`translate(${(-clutterSlide).toFixed(1)}, ${(-clutterSlide * 0.6).toFixed(1)})`}>
+                  <path d="M -30 980 Q 40 520 120 260 Q 320 210 620 180" fill="none" stroke="#241729" strokeWidth={34} strokeLinecap="round" />
+                  {[
+                    [90, 220, 125], [250, 170, 145], [440, 195, 130], [610, 170, 110],
+                    [190, 340, 105], [380, 355, 115], [530, 310, 95],
+                  ].map(([cx, cy, r], idx) => (
+                    <g key={idx}>
+                      <circle cx={cx} cy={cy} r={r} fill={idx % 2 === 0 ? ANIME_PAL.mapleDark : ANIME_PAL.mapleMid} stroke={ANIME_PAL.ink} strokeWidth={4} />
+                      <circle cx={cx + 22} cy={cy - 18} r={r * 0.58} fill={ANIME_PAL.mapleHi} opacity={0.75} />
+                    </g>
+                  ))}
+                </g>
+                <g transform={`translate(${clutterSlide.toFixed(1)}, 0)`}>
+                  {[840, 930, 1010, 120, 210].map((px, idx) => (
+                    <polygon
+                      key={idx}
+                      points={`${px},740 ${px - 85},1260 ${px + 85},1260`}
+                      fill={idx % 2 === 0 ? '#1f2b4d' : '#2a3a63'}
+                      stroke={ANIME_PAL.ink}
+                      strokeWidth={4}
+                    />
+                  ))}
+                </g>
+              </g>
+            )}
 
-          {/* Flowing copper-red anime hair (warm sunset rim highlight!) */}
-          <path
-            d={`M -42 -118 Q -48 -172 0 -174 Q 48 -172 44 -116 Q 48 -84 26 -76 Q 0 -72 -28 -78 Q -58 ${-82 + scarfWave * 0.4} -72 ${-98 + scarfWave * 0.5} Q -48 -100 -42 -118 Z`}
-            fill={ANIME_PAL.hair}
-            stroke={ANIME_PAL.ink}
-            strokeWidth={5}
-            strokeLinejoin="round"
-          />
-          {/* Warm golden rim light on hair */}
-          <path
-            d="M -34 -128 Q -34 -162 -4 -166 Q -18 -144 -18 -116 Z"
-            fill={ANIME_PAL.hairHi}
-            opacity={0.85}
-          />
-        </g>
-      </g>
+            <path
+              d={`M -40 1260 Q ${subjectX - 240} 1180 ${subjectX} 1140 Q ${subjectX + 260} 1180 1120 1260 L 1120 1920 L -40 1920 Z`}
+              fill={ANIME_PAL.cliff}
+              stroke={ANIME_PAL.ink}
+              strokeWidth={5}
+            />
+            <path
+              d={`M -40 1260 Q ${subjectX - 240} 1180 ${subjectX} 1140 Q ${subjectX + 260} 1180 1120 1260 L 1120 1320 Q ${subjectX} 1230 -40 1320 Z`}
+              fill="url(#snowRidge)"
+              stroke={ANIME_PAL.ink}
+              strokeWidth={4}
+            />
+            <AnimeTraveler x={subjectX} y={1142} frame={frame} />
+          </g>
+        );
+      })()}
 
-      {/* 4. Floating Golden Anime Light Motes & Drifting Autumn Petals */}
+      {/* ─── TOPIC 5: ÁNGULO BAJO (BAJA LA CÁMARA) ─── */}
+      {topic === 'baja_la_camara' && (() => {
+        // Frame 0: high/eye-level flat downward perspective (horizon high at y=680, ground dominates, small flat subject)
+        // Solved: low ground-level heroic upward perspective (horizon drops to y=1320, towering epic subject against sky + sunbeams!)
+        const hY = interpolate(progress, [0, 1], [680, 1340]);
+        const heroScale = interpolate(progress, [0, 1], [0.72, 1.55]);
+        const heroY = interpolate(progress, [0, 1], [1080, 1260]);
+        const sunY = interpolate(progress, [0, 1], [520, 860]);
+        return (
+          <g>
+            <circle cx={540} cy={sunY} r={320} fill="url(#sunGlow)" />
+            <circle cx={540} cy={sunY} r={105} fill={ANIME_PAL.sunCore} />
+
+            {/* Epic anime low-angle sunbeams radiating behind hero when camera drops low */}
+            {progress > 0.2 && (
+              <g opacity={((progress - 0.2) * 0.45).toFixed(2)}>
+                {[-48, -28, -10, 10, 28, 48].map((ang, i) => (
+                  <polygon
+                    key={i}
+                    points="540,940 460,-100 620,-100"
+                    fill={ANIME_PAL.skyGold}
+                    transform={`rotate(${ang} 540 940)`}
+                  />
+                ))}
+              </g>
+            )}
+
+            {/* Ground plane dropping low as camera goes down to ground level */}
+            <rect x={-40} y={hY} width={1160} height={1920 - hY + 80} fill="#2a3256" stroke={ANIME_PAL.ink} strokeWidth={5} />
+            <path d={`M -40 ${hY} Q 540 ${hY - 36} 1120 ${hY} L 1120 ${hY + 70} Q 540 ${hY + 26} -40 ${hY + 70} Z`} fill="url(#snowRidge)" />
+
+            {/* Ground perspective lines that tilt dramatically upward as camera lowers */}
+            {[-380, -180, 180, 380].map((dx, i) => (
+              <line
+                key={i}
+                x1={540 + dx * 0.25}
+                y1={hY}
+                x2={540 + dx * 1.9}
+                y2={1920}
+                stroke="#434d7a"
+                strokeWidth={4}
+                opacity={0.55}
+              />
+            ))}
+
+            {/* Towering anime hero standing tall against the golden sky */}
+            <AnimeTraveler x={540} y={heroY} scale={heroScale} standing frame={frame} />
+          </g>
+        );
+      })()}
+
+      {/* Floating Golden Anime Light Motes & Drifting Autumn Petals */}
       <g>
         {motes.map(([mx, my, r], idx) => {
           const y = my - ((frame * (0.7 + (idx % 3) * 0.25)) % 140);
@@ -254,7 +465,7 @@ export const AnimeScene: React.FC<AnimeSceneProps> = ({
               stroke={ANIME_PAL.ink}
               strokeWidth={2}
               transform={`rotate(${(frame * 3 + idx * 50) % 360} ${x} ${y})`}
-              opacity={0.85}
+              opacity={0.8}
             />
           );
         })}

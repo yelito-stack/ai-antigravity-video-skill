@@ -1,7 +1,10 @@
 import React from 'react';
-import { ANIME_PAL } from './AnimeScene';
+import { interpolate } from 'remotion';
+import { ANIME_PAL, AnimeTopic } from './AnimeScene';
 
 interface AnimeHudProps {
+  topic: AnimeTopic;
+  progress: number;
   gridProgress: number;
   dotsScale: number;
   focusX: number;
@@ -9,12 +12,14 @@ interface AnimeHudProps {
   focusColor: string;
   crossScale: number;
   checkScale: number;
-  badgeText: string;
+  titleText: string;
   badgeScale: number;
   frame: number;
 }
 
 export const AnimeHud: React.FC<AnimeHudProps> = ({
+  topic,
+  progress,
   gridProgress,
   dotsScale,
   focusX,
@@ -22,7 +27,7 @@ export const AnimeHud: React.FC<AnimeHudProps> = ({
   focusColor,
   crossScale,
   checkScale,
-  badgeText,
+  titleText,
   badgeScale,
   frame,
 }) => {
@@ -42,9 +47,12 @@ export const AnimeHud: React.FC<AnimeHudProps> = ({
     [360, 1280], [720, 1280],
   ];
 
+  const showGrid =
+    topic === 'regla_tercios' || topic === 'horizonte_recto' || topic === 'espacio_negativo';
+
   return (
     <>
-      {/* Subtle dark scrim separating guides & anime captions from bright sunset */}
+      {/* Subtle dark scrim separating guides & captions from bright sunset */}
       <div
         style={{
           position: 'absolute',
@@ -60,8 +68,8 @@ export const AnimeHud: React.FC<AnimeHudProps> = ({
         height={1920}
         style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
       >
-        {/* High-contrast 3x3 guide lines: 4px white core + 2px solid black border (8px black underlay) */}
-        {gridProgress > 0.01 && (
+        {/* High-contrast 3x3 guide lines: 4px bright white + 2px solid black border (8px underlay) */}
+        {showGrid && gridProgress > 0.01 && (
           <g opacity={Math.min(1, gridProgress)}>
             {[360, 720].map((x) => (
               <React.Fragment key={x}>
@@ -78,10 +86,86 @@ export const AnimeHud: React.FC<AnimeHudProps> = ({
           </g>
         )}
 
-        {/* Golden/cyan intersection power points */}
-        {dotsScale > 0.01 &&
+        {/* Topic 2 extra guide: Horizon level bar (-8.5° red -> 0° glowing cyan/gold on lower third y=1280) */}
+        {topic === 'horizonte_recto' && (() => {
+          const deg = interpolate(progress, [0, 1], [-8.5, 0]);
+          const hy = interpolate(progress, [0, 1], [960, 1280]);
+          const col = progress > 0.7 ? ANIME_PAL.green : ANIME_PAL.red;
+          return (
+            <g transform={`rotate(${deg.toFixed(2)} 540 ${hy.toFixed(1)})`}>
+              <line x1={120} y1={hy} x2={960} y2={hy} stroke="#000000" strokeWidth={12} strokeLinecap="round" />
+              <line x1={120} y1={hy} x2={960} y2={hy} stroke={col} strokeWidth={6} strokeLinecap="round" />
+            </g>
+          );
+        })()}
+
+        {/* Topic 3 extra guide: High-contrast converging perspective leading lines */}
+        {topic === 'lineas_guia' && gridProgress > 0.01 && (() => {
+          const rays: [number, number, number, number][] = [
+            [40, 1900, 495, 1020],
+            [1040, 1900, 585, 1020],
+            [0, 1540, 470, 980],
+            [1080, 1540, 610, 980],
+          ];
+          return (
+            <g>
+              {rays.map(([x1, y1, x2, y2], idx) => {
+                const ex = interpolate(gridProgress, [0, 1], [x1, x2]);
+                const ey = interpolate(gridProgress, [0, 1], [y1, y2]);
+                return (
+                  <React.Fragment key={idx}>
+                    <line x1={x1} y1={y1} x2={ex} y2={ey} stroke="#000000" strokeWidth={12} strokeLinecap="round" />
+                    <line x1={x1} y1={y1} x2={ex} y2={ey} stroke={ANIME_PAL.gold} strokeWidth={6} strokeLinecap="round" />
+                  </React.Fragment>
+                );
+              })}
+              {/* Moving cyan eye-flow dots traveling up the leading lines */}
+              {[0, 0.5].map((off, k) => {
+                const p = ((frame * 0.03) + off) % 1;
+                return [-1, 1].map((side) => {
+                  const px = interpolate(p, [0, 1], [side < 0 ? 100 : 980, 540 + side * 46]);
+                  const py = interpolate(p, [0, 1], [1820, 1030]);
+                  return (
+                    <circle
+                      key={`${k}-${side}`}
+                      cx={px}
+                      cy={py}
+                      r={13}
+                      fill={ANIME_PAL.cyan}
+                      stroke="#000000"
+                      strokeWidth={4}
+                      opacity={(1 - p * 0.35).toFixed(2)}
+                    />
+                  );
+                });
+              })}
+            </g>
+          );
+        })()}
+
+        {/* Topic 5 extra guide: Low-angle upward perspective arrows with solid black border */}
+        {topic === 'baja_la_camara' && gridProgress > 0.01 && (
+          <g opacity={Math.min(1, gridProgress)}>
+            {[260, 820].map((x, idx) => {
+              const xTop = idx === 0 ? 370 : 710;
+              const yStart = 1360;
+              const yEnd = interpolate(gridProgress, [0, 1], [1360, 740]);
+              const xCur = interpolate(gridProgress, [0, 1], [x, xTop]);
+              return (
+                <React.Fragment key={idx}>
+                  <line x1={x} y1={yStart} x2={xCur} y2={yEnd} stroke="#000000" strokeWidth={12} strokeLinecap="round" />
+                  <line x1={x} y1={yStart} x2={xCur} y2={yEnd} stroke={ANIME_PAL.gold} strokeWidth={6} strokeLinecap="round" />
+                </React.Fragment>
+              );
+            })}
+          </g>
+        )}
+
+        {/* Golden/white intersection power points for grid topics */}
+        {showGrid &&
+          dotsScale > 0.01 &&
           points.map(([px, py], idx) => {
-            const isActive = idx === 3;
+            const isActive = topic === 'horizonte_recto' ? idx >= 2 : idx === 3;
             const col = isActive ? ANIME_PAL.gold : '#ffffff';
             const ro = (isActive ? 32 : 20) * dotsScale * pulse;
             const ri = (isActive ? 14 : 10) * dotsScale;
@@ -118,7 +202,7 @@ export const AnimeHud: React.FC<AnimeHudProps> = ({
         )}
       </svg>
 
-      {/* Top anime/manga camera telemetry & title pill (TikTok safe zone: top >= 190px, side margins >= 60px) */}
+      {/* Top anime/manga camera telemetry, yellow title & subtle MÓVIL O CÁMARA scope pill (TikTok safe zone: top >= 190px) */}
       <div
         style={{
           position: 'absolute',
@@ -126,62 +210,90 @@ export const AnimeHud: React.FC<AnimeHudProps> = ({
           left: 60,
           right: 60,
           display: 'flex',
+          flexDirection: 'column',
           alignItems: 'center',
-          justifyContent: 'space-between',
+          gap: 14,
           pointerEvents: 'none',
         }}
       >
         <div
           style={{
-            fontFamily: "'Montserrat', sans-serif",
-            fontWeight: 800,
-            fontSize: 28,
-            letterSpacing: 1.5,
-            color: '#fff9ef',
-            background: 'rgba(24, 18, 36, 0.82)',
-            border: '3px solid rgba(255, 255, 255, 0.35)',
-            borderRadius: 14,
-            padding: '10px 20px',
-            boxShadow: '0 4px 0 #140f1e',
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
           }}
         >
-          ⚡ AUTO
+          <div
+            style={{
+              fontFamily: "'Montserrat', sans-serif",
+              fontWeight: 800,
+              fontSize: 28,
+              letterSpacing: 1.5,
+              color: '#fff9ef',
+              background: 'rgba(24, 18, 36, 0.82)',
+              border: '3px solid rgba(255, 255, 255, 0.35)',
+              borderRadius: 14,
+              padding: '10px 20px',
+              boxShadow: '0 4px 0 #140f1e',
+            }}
+          >
+            ⚡ AUTO
+          </div>
+
+          <div
+            style={{
+              fontFamily: "'M PLUS Rounded 1c', 'Montserrat', sans-serif",
+              fontWeight: 900,
+              fontSize: 34,
+              letterSpacing: 1,
+              color: '#1b1426',
+              background: ANIME_PAL.gold,
+              border: '4px solid #1b1426',
+              borderRadius: 18,
+              boxShadow: '0 7px 0 #1b1426',
+              padding: '10px 28px',
+              transform: `scale(${badgeScale.toFixed(3)})`,
+              opacity: Math.min(1, badgeScale),
+            }}
+          >
+            {titleText}
+          </div>
+
+          <div
+            style={{
+              fontFamily: "'Montserrat', sans-serif",
+              fontWeight: 800,
+              fontSize: 26,
+              letterSpacing: 1,
+              color: '#fff9ef',
+              background: 'rgba(24, 18, 36, 0.82)',
+              border: '3px solid rgba(255, 255, 255, 0.35)',
+              borderRadius: 14,
+              padding: '10px 18px',
+              boxShadow: '0 4px 0 #140f1e',
+            }}
+          >
+            f/1.8
+          </div>
         </div>
 
-        <div
-          style={{
-            fontFamily: "'M PLUS Rounded 1c', 'Montserrat', sans-serif",
-            fontWeight: 900,
-            fontSize: 34,
-            letterSpacing: 1,
-            color: '#1b1426',
-            background: ANIME_PAL.gold,
-            border: '4px solid #1b1426',
-            borderRadius: 18,
-            boxShadow: '0 7px 0 #1b1426',
-            padding: '10px 28px',
-            transform: `scale(${badgeScale.toFixed(3)})`,
-            opacity: Math.min(1, badgeScale),
-          }}
-        >
-          {badgeText}
-        </div>
-
+        {/* Subtle scope pill right below the yellow title (inside TikTok safe zone) */}
         <div
           style={{
             fontFamily: "'Montserrat', sans-serif",
             fontWeight: 800,
-            fontSize: 26,
-            letterSpacing: 1,
-            color: '#fff9ef',
-            background: 'rgba(24, 18, 36, 0.82)',
-            border: '3px solid rgba(255, 255, 255, 0.35)',
-            borderRadius: 14,
-            padding: '10px 18px',
-            boxShadow: '0 4px 0 #140f1e',
+            fontSize: 21,
+            letterSpacing: 2.5,
+            color: 'rgba(255, 249, 239, 0.92)',
+            background: 'rgba(22, 18, 36, 0.72)',
+            border: '2px solid rgba(255, 212, 102, 0.5)',
+            borderRadius: 999,
+            padding: '6px 22px',
+            boxShadow: '0 4px 12px rgba(10, 8, 22, 0.45)',
           }}
         >
-          f/1.8
+          MÓVIL O CÁMARA
         </div>
       </div>
     </>

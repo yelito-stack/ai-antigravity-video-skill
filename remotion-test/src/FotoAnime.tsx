@@ -1,33 +1,60 @@
 import React from 'react';
 import { AbsoluteFill, Audio, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { ANIME_PAL, AnimeScene } from './anime/AnimeScene';
+import { ANIME_PAL, AnimeScene, AnimeTopic } from './anime/AnimeScene';
 import { AnimeHud } from './anime/AnimeHud';
 import { AnimeCaptions } from './anime/AnimeCaptions';
-import wordsAnime from './words-anime.json';
+import type { WordItem } from './components/WordCaptions';
+import defaultWordsAnime from './words-anime.json';
 
-export const FotoAnime: React.FC = () => {
+export interface FotoAnimeProps {
+  topic: AnimeTopic;
+  title: string;
+  audioFile: string;
+  words: WordItem[];
+  duration: number;
+  transitionTime: number;
+  finaleTime: number;
+}
+
+export const DEFAULT_FOTO_ANIME_PROPS: FotoAnimeProps = {
+  topic: 'espacio_negativo',
+  title: 'ESPACIO NEGATIVO',
+  audioFile: 'narration-anime.mp3',
+  words: defaultWordsAnime.words,
+  duration: defaultWordsAnime.duration,
+  transitionTime: 2.6,
+  finaleTime: 5.96,
+};
+
+export const FotoAnime: React.FC<FotoAnimeProps> = ({
+  topic,
+  title,
+  audioFile,
+  words,
+  transitionTime,
+  finaleTime,
+}) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
-  // Exact sync to es-MX-DaliaNeural word timings
-  const cleanStartFrame = Math.round(2.6 * fps);   // "Deja aire limpio..."
-  const checkStartFrame = Math.round(4.1 * fps);
-  const finaleStartFrame = Math.round(5.96 * fps); // "Entre menos estorbe..."
+  const transitionFrame = Math.round(transitionTime * fps);
+  const checkStartFrame = Math.round((transitionTime + 1.4) * fps);
+  const finaleFrame = Math.round(finaleTime * fps);
 
-  const clearSpring = spring({
-    frame: Math.max(0, frame - cleanStartFrame),
+  const progress = spring({
+    frame: Math.max(0, frame - transitionFrame),
     fps,
     config: { damping: 18, stiffness: 85, mass: 0.9 },
   });
 
   const gridSpring = spring({
-    frame: Math.max(0, frame - (cleanStartFrame + 5)),
+    frame: Math.max(0, frame - (transitionFrame + 4)),
     fps,
     config: { damping: 16, stiffness: 120 },
   });
 
   const dotsSpring = spring({
-    frame: Math.max(0, frame - (cleanStartFrame + 18)),
+    frame: Math.max(0, frame - (transitionFrame + 16)),
     fps,
     config: { damping: 14, stiffness: 180 },
   });
@@ -38,48 +65,41 @@ export const FotoAnime: React.FC = () => {
     config: { damping: 12, stiffness: 200, mass: 0.7 },
   });
 
-  const badgeSpring = spring({
-    frame:
-      frame < cleanStartFrame
-        ? 30
-        : frame < finaleStartFrame
-          ? frame - cleanStartFrame
-          : frame - finaleStartFrame,
-    fps,
-    config: { damping: 14, stiffness: 200 },
-  });
-
-  // Frame 0: cluttered scene + red X alert immediately visible
-  const clutterOpacity = Math.max(0, 1 - clearSpring);
-  const subjectX = interpolate(clearSpring, [0, 1], [540, 720]); // center -> right third (720px)
-  const focusX = subjectX;
-  const focusY = 1045;
+  // Focus coordinates per topic
+  let focusX = 540;
+  let focusY = 1045;
+  if (topic === 'regla_tercios' || topic === 'espacio_negativo') {
+    focusX = interpolate(progress, [0, 1], [540, 720]);
+    focusY = 1045;
+  } else if (topic === 'horizonte_recto') {
+    focusX = 540;
+    focusY = interpolate(progress, [0, 1], [960, 1200]);
+  } else if (topic === 'lineas_guia') {
+    focusX = 540;
+    focusY = 975;
+  } else if (topic === 'baja_la_camara') {
+    focusX = 540;
+    focusY = interpolate(progress, [0, 1], [990, 1020]);
+  }
 
   const pulse = 1 + Math.sin(frame * 0.3) * 0.05;
-  const crossScale = frame < cleanStartFrame ? pulse : Math.max(0, 1 - clearSpring * 2.2);
+  const crossScale = frame < transitionFrame ? pulse : Math.max(0, 1 - progress * 2.2);
   const checkScale = frame >= checkStartFrame ? checkSpring : 0;
 
   const focusColor =
-    frame < cleanStartFrame ? ANIME_PAL.red : frame >= finaleStartFrame ? ANIME_PAL.green : ANIME_PAL.gold;
-  const badgeText =
-    frame < cleanStartFrame
-      ? '¡DEMASIADO RUIDO!'
-      : frame < finaleStartFrame
-        ? 'ESPACIO NEGATIVO'
-        : '★ MÁS FUERZA ★';
-  const badgeScale = frame < cleanStartFrame ? 1 : badgeSpring;
+    frame < transitionFrame ? ANIME_PAL.red : frame >= finaleFrame ? ANIME_PAL.green : ANIME_PAL.gold;
 
-  // Smooth cinematic anime camera zoom + subtle horizontal pan
-  const camScale = interpolate(frame, [0, durationInFrames], [1.0, 1.07]);
-  const camPanX = interpolate(clearSpring, [0, 1], [0, -14]);
-
-  // Warm golden shutter bloom on green check
-  const flashOpacity =
-    frame >= checkStartFrame && frame < checkStartFrame + 12
-      ? interpolate(frame, [checkStartFrame, checkStartFrame + 12], [0.45, 0])
+  const camScale = interpolate(frame, [0, durationInFrames], [1.0, 1.06]);
+  const camPanX =
+    topic === 'regla_tercios' || topic === 'espacio_negativo'
+      ? interpolate(progress, [0, 1], [0, -12])
       : 0;
 
-  // Fade-out at end only (never hide frame 0!)
+  const flashOpacity =
+    frame >= checkStartFrame && frame < checkStartFrame + 12
+      ? interpolate(frame, [checkStartFrame, checkStartFrame + 12], [0.42, 0])
+      : 0;
+
   const fadeOut = interpolate(frame, [durationInFrames - 10, durationInFrames], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -91,30 +111,32 @@ export const FotoAnime: React.FC = () => {
         @import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800;900&family=Montserrat:wght@800;900&display=swap');
       `}</style>
 
-      <Audio src={staticFile('narration-anime.mp3')} />
+      <Audio src={staticFile(audioFile)} />
 
       <AnimeScene
-        clutterOpacity={clutterOpacity}
-        subjectX={subjectX}
+        topic={topic}
+        progress={progress}
         camScale={camScale}
         camPanX={camPanX}
         frame={frame}
       />
 
       <AnimeHud
-        gridProgress={frame < cleanStartFrame ? 0 : gridSpring}
-        dotsScale={frame < cleanStartFrame + 18 ? 0 : dotsSpring}
+        topic={topic}
+        progress={progress}
+        gridProgress={frame < transitionFrame ? 0 : gridSpring}
+        dotsScale={frame < transitionFrame + 16 ? 0 : dotsSpring}
         focusX={focusX}
         focusY={focusY}
         focusColor={focusColor}
         crossScale={crossScale}
         checkScale={checkScale}
-        badgeText={badgeText}
-        badgeScale={badgeScale}
+        titleText={title}
+        badgeScale={1}
         frame={frame}
       />
 
-      <AnimeCaptions words={wordsAnime.words} />
+      <AnimeCaptions words={words} />
 
       {flashOpacity > 0 && (
         <div style={{ position: 'absolute', inset: 0, backgroundColor: '#fff7d6', opacity: flashOpacity }} />
